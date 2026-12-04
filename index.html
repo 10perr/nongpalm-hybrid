@@ -1,0 +1,3338 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hybrid Training & Fat Loss Dashboard</title>
+
+  <!-- Google Fonts: IBM Plex Sans Thai + Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"IBM Plex Sans Thai"', '"Inter"', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          boxShadow: {
+            xs: '0 1px 2px 0 rgba(15, 23, 42, 0.04)',
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- Chart.js & Lucide Icons via CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    html {
+      font-family: 'IBM Plex Sans Thai', 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #F8FAFC;
+      color: #0F172A;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    body {
+      overflow-x: hidden;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(3px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade {
+      animation: fadeIn 0.18s ease-out;
+    }
+
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen selection:bg-indigo-100 selection:text-indigo-900">
+
+  <!-- Hidden File Input for JSON Import -->
+  <input id="import-json-input" type="file" accept=".json,application/json" class="hidden" />
+
+  <!-- =========================================================
+       DESKTOP FIXED LEFT SIDEBAR (lg+)
+       ========================================================= -->
+  <aside class="hidden lg:flex lg:flex-col lg:fixed lg:inset-y-0 lg:left-0 lg:w-64 bg-white border-r border-slate-200 z-30">
+    <!-- Brand Header -->
+    <div class="px-5 py-5 border-b border-slate-200">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-xs shrink-0">
+          <i data-lucide="activity" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-[15px] font-bold text-slate-900 leading-tight truncate">Hybrid Training Hub</h1>
+          <p class="text-[11px] font-medium text-slate-500 leading-tight mt-0.5 truncate">LVHI + Running • Cut 20% → 15% BF</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Primary 6-Page Navigation -->
+    <nav id="desktop-nav" class="flex-1 px-3 py-4 space-y-1 overflow-y-auto" aria-label="เมนูหลัก"></nav>
+
+    <!-- Bottom Compact Profile + Export/Import JSON -->
+    <div class="p-4 border-t border-slate-200 bg-slate-50/70 space-y-3">
+      <div>
+        <div class="flex items-center justify-between text-xs text-slate-600 tabular-nums">
+          <span class="font-medium text-slate-700">ฐานแผนปัจจุบัน</span>
+          <span class="font-semibold text-slate-900">72.2 kg • ~20% BF</span>
+        </div>
+        <div class="flex items-center justify-between text-[11px] text-slate-500 mt-0.5 tabular-nums">
+          <span>เป้าด่าน 1 → ด่าน 2</span>
+          <span>18% → 15% BF</span>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-1.5 pt-2 border-t border-slate-200/80">
+        <button type="button" onclick="exportAllDataJSON()" class="inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 transition">
+          <i data-lucide="download" class="w-3.5 h-3.5 text-indigo-600"></i>
+          <span>Export</span>
+        </button>
+        <button type="button" onclick="triggerImportJSON()" class="inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 transition">
+          <i data-lucide="upload" class="w-3.5 h-3.5 text-emerald-600"></i>
+          <span>Import</span>
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- =========================================================
+       MOBILE STICKY TOP HEADER (< lg)
+       ========================================================= -->
+  <header class="lg:hidden sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 px-3.5 py-2.5 flex items-center justify-between gap-2">
+    <div class="flex items-center gap-2 min-w-0">
+      <div class="w-8 h-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center shrink-0">
+        <i data-lucide="activity" class="w-4 h-4"></i>
+      </div>
+      <div class="min-w-0">
+        <div id="mobile-header-title" class="text-sm font-bold text-slate-900 leading-tight truncate">ภาพรวม</div>
+        <div class="text-[10px] text-slate-500 leading-tight truncate">Hybrid Training & Fat Loss</div>
+      </div>
+    </div>
+    <div class="flex items-center gap-1.5 shrink-0">
+      <button type="button" onclick="exportAllDataJSON()" title="Export ข้อมูลสำรอง JSON" class="p-2 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+        <i data-lucide="download" class="w-4 h-4"></i>
+      </button>
+      <button type="button" onclick="triggerImportJSON()" title="Import ข้อมูลสำรอง JSON" class="p-2 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+        <i data-lucide="upload" class="w-4 h-4"></i>
+      </button>
+    </div>
+  </header>
+
+  <!-- =========================================================
+       MAIN CONTENT SHELL
+       ========================================================= -->
+  <main class="lg:pl-64 min-h-screen pb-24 lg:pb-12">
+    <div id="app-root" class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-5 lg:py-8"></div>
+  </main>
+
+  <!-- =========================================================
+       MOBILE FIXED BOTTOM NAVIGATION BAR (< lg)
+       ========================================================= -->
+  <nav id="mobile-nav" class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 px-1 py-1.5 grid grid-cols-6 gap-0.5 shadow-sm" aria-label="เมนูหลักมือถือ"></nav>
+
+  <!-- =========================================================
+       MODAL 1: RECORD INBODY / WEEKLY CHECK-IN
+       ========================================================= -->
+  <div id="metrics-modal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4 bg-slate-900/45 backdrop-blur-[1px]">
+    <div class="bg-white border border-slate-200 rounded-t-2xl sm:rounded-2xl shadow-xl w-full max-w-lg max-h-[90vh] flex flex-col animate-fade" role="dialog" aria-modal="true">
+      <!-- Modal Header -->
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center">
+            <i data-lucide="plus-circle" class="w-4 h-4"></i>
+          </div>
+          <h3 class="text-sm font-bold text-slate-900">บันทึกข้อมูลผลวัดใหม่</h3>
+        </div>
+        <button type="button" onclick="closeMetricsModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Mode Switcher -->
+      <div class="px-5 pt-3.5 pb-2 shrink-0">
+        <div class="grid grid-cols-2 gap-1.5 p-1 bg-slate-100 rounded-xl">
+          <button id="modal-tab-inbody" type="button" onclick="switchMetricsModalMode('inbody')" class="py-2 text-xs font-semibold rounded-lg transition">
+            บันทึก InBody รอบใหม่
+          </button>
+          <button id="modal-tab-weekly" type="button" onclick="switchMetricsModalMode('weekly')" class="py-2 text-xs font-semibold rounded-lg transition">
+            Weekly Check-in (Apple Health)
+          </button>
+        </div>
+      </div>
+
+      <!-- Modal Scrollable Form Body -->
+      <div id="metrics-modal-body" class="px-5 py-3 overflow-y-auto flex-1"></div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MODAL 2: CONFIRMATION DIALOG (Replaces window.confirm)
+       ========================================================= -->
+  <div id="confirm-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-[1px]">
+    <div class="bg-white border border-slate-200 rounded-xl shadow-lg max-w-sm w-full p-5 animate-fade" role="dialog" aria-modal="true">
+      <div class="flex items-start gap-3">
+        <div class="w-9 h-9 rounded-lg bg-rose-50 border border-rose-200 text-rose-600 flex items-center justify-center shrink-0">
+          <i data-lucide="trash-2" class="w-4 h-4"></i>
+        </div>
+        <div>
+          <h3 id="confirm-modal-title" class="text-sm font-bold text-slate-900">ยืนยันการลบข้อมูล?</h3>
+          <p id="confirm-modal-desc" class="text-xs text-slate-600 mt-1 leading-relaxed"></p>
+        </div>
+      </div>
+      <div class="mt-5 flex items-center justify-end gap-2">
+        <button id="confirm-cancel-btn" type="button" class="px-3.5 py-2 text-xs font-semibold rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition">
+          ยกเลิก
+        </button>
+        <button id="confirm-ok-btn" type="button" class="px-3.5 py-2 text-xs font-semibold rounded-lg bg-rose-600 text-white hover:bg-rose-700 transition">
+          ยืนยัน
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       TOAST NOTIFICATION
+       ========================================================= -->
+  <div id="toast" class="hidden fixed bottom-20 lg:bottom-6 right-4 lg:right-6 z-50 bg-slate-900 text-white text-xs font-medium px-3.5 py-2.5 rounded-xl shadow-md flex items-center gap-2">
+    <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+    <span id="toast-text">บันทึกเรียบร้อย</span>
+  </div>
+
+  <!-- =========================================================
+       APPLICATION SCRIPT
+       ========================================================= -->
+  <script>
+    // =========================================================================
+    // 1. STORAGE KEYS & DEFAULT DATA
+    // =========================================================================
+    const KEYS = {
+      tracker: 'hybrid_dp_tracker_v2',
+      inbody: 'hybrid_inbody_records_v2',
+      weekly: 'hybrid_weekly_checkins_v2',
+      runChecks: 'hybrid_run_checks_v2',
+      inbodyChecklist: 'hybrid_inbody_checklist_v2',
+    };
+
+    const NAV_ITEMS = [
+      { id: 'overview', label: 'ภาพรวม', shortLabel: 'ภาพรวม', icon: 'layout-dashboard', color: 'slate' },
+      { id: 'metrics', label: 'ผลวัด & สุขภาพ', shortLabel: 'ผลวัด', icon: 'heart-pulse', color: 'indigo' },
+      { id: 'program', label: 'ภาพรวมโปรแกรม', shortLabel: 'โปรแกรม', icon: 'calendar-days', color: 'slate' },
+      { id: 'weight', label: 'เวทเทรนนิ่ง', shortLabel: 'เวท', icon: 'dumbbell', color: 'indigo' },
+      { id: 'running', label: 'การวิ่ง', shortLabel: 'วิ่ง', icon: 'footprints', color: 'orange' },
+      { id: 'nutrition', label: 'โภชนาการ', shortLabel: 'อาหาร', icon: 'utensils', color: 'emerald' },
+    ];
+
+    const BADGE_STYLES = {
+      'STRAPS': 'bg-amber-50 text-amber-800 border-amber-200',
+      'ช้า 3 วิ': 'bg-sky-50 text-sky-800 border-sky-200',
+      'ค้าง 2 วิ': 'bg-violet-50 text-violet-800 border-violet-200',
+      'ห้ามล็อกศอก': 'bg-rose-50 text-rose-700 border-rose-200',
+      'ห้ามก้นลอย': 'bg-rose-50 text-rose-700 border-rose-200',
+      'เซฟไหล่': 'bg-rose-50 text-rose-700 border-rose-200',
+      'เซฟศอก': 'bg-rose-50 text-rose-700 border-rose-200',
+      'มือเปล่า': 'bg-emerald-50 text-emerald-800 border-emerald-200',
+    };
+
+    // Seed InBody 270 Baseline Records (Protected from accidental deletion)
+    const DEFAULT_INBODY = [
+      {
+        id: 'seed_inbody_1',
+        isSeed: true,
+        dateLabel: '1 พ.ย. 2026 (14:35)',
+        shortLabel: '1 พ.ย.',
+        weight: 72.2,
+        smm: 32.8,
+        bfm: 14.3,
+        pbf: 19.8,
+        tbw: 42.4,
+        ffm: 57.9,
+        bmr: 1621,
+        vf: 5,
+        impR: 220.4,
+        impL: 229.8,
+        note: 'วัดช่วงบ่าย น้ำและไกลโคเจนปกติ',
+      },
+      {
+        id: 'seed_inbody_2',
+        isSeed: true,
+        dateLabel: '27 พ.ย. 2026 (09:00)',
+        shortLabel: '27 พ.ย.',
+        weight: 72.2,
+        smm: 32.3,
+        bfm: 15.2,
+        pbf: 21.1,
+        tbw: 41.7,
+        ffm: 57.0,
+        bmr: 1601,
+        vf: 5,
+        impR: 250.1,
+        impL: 255.7,
+        note: 'วัดเช้าท้องว่าง หลังวิ่ง 2 วันติด (TBW -0.7L, Imp ขาพุ่ง)',
+      },
+    ];
+
+    // Seed Weekly Check-in Baseline
+    const DEFAULT_WEEKLY = [
+      {
+        id: 'seed_wk_1',
+        isSeed: true,
+        label: 'ฐาน พ.ย. 2026',
+        weight: 72.2,
+        rhr: 62,
+        sleep: 7.9,
+        waist: null,
+        note: 'ค่าฐาน Apple Watch (HRV ~98.9 ms)',
+      },
+    ];
+
+    const INBODY_CHECKLIST_ITEMS = [
+      { id: 'chk_1', text: 'วัดเวลา 09:00 น. ท้องว่าง (ไม่ดื่มน้ำเยอะก่อนขึ้นเครื่อง)' },
+      { id: 'chk_2', text: 'เข้าห้องน้ำขับถ่ายให้เรียบร้อยก่อนวัด' },
+      { id: 'chk_3', text: 'งดวิ่งและงดเวทขาหนักอย่างน้อย 1–2 วันก่อนวัด (เช่น อาทิตย์งด Lower 2 + จันทร์ Rest)' },
+      { id: 'chk_4', text: 'ดื่มน้ำให้เพียงพอตามปกติในวันก่อนวัด (ไม่ปล่อยให้ขาดน้ำ)' },
+      { id: 'chk_5', text: 'ชั่งน้ำหนักเช้าทุกวันดูค่าเฉลี่ยรายสัปดาห์ควบคู่ไปด้วย' },
+    ];
+
+    function getTodayMonIndex() {
+      const jsDay = new Date().getDay();
+      return jsDay === 0 ? 6 : jsDay - 1;
+    }
+
+    // =========================================================================
+    // 2. MASTER CONTENT DATA
+    // =========================================================================
+    const WEEKLY_SCHEDULE = [
+      {
+        dayIndex: 0, short: 'จ.', name: 'จันทร์',
+        morning: { title: 'Rest Day', detail: 'พักสนิท 100%', tag: 'rest' },
+        evening: { title: 'พักสนิท 100%', detail: 'เคลียร์ความล้าของ CNS และขา', tag: 'rest' },
+        reason: 'เคลียร์ความล้าสะสมหลังวันหนักสุดของสัปดาห์ (อาทิตย์)',
+      },
+      {
+        dayIndex: 1, short: 'อ.', name: 'อังคาร',
+        morning: {
+          title: 'Main Push (14 เซต)',
+          detail: 'อก • ไหล่ • ไตรเซป (LVHI)',
+          tag: 'weight',
+          action: { label: 'ไปตาราง Main Push', page: 'weight', tab: 'split', sub: 'push' },
+        },
+        evening: {
+          title: 'Run 3: Easy Run (30–40 น.)',
+          detail: 'Zone 2 (138–150 bpm) • สปีด 6.2–6.7 km/h',
+          tag: 'run',
+          action: { label: 'ไปแผนวิ่ง 5 สัปดาห์', page: 'running', tab: 'plan', sub: 'w2' },
+        },
+        reason: 'Double #1: จับคู่วัน Push ที่ชิลสุดกับวิ่งเบา เพื่อกระจายวันวิ่งมาต้นวีค',
+      },
+      {
+        dayIndex: 2, short: 'พ.', name: 'พุธ',
+        morning: {
+          title: 'Main Leg (14 เซต)',
+          detail: 'น่อง • หน้าขา • หลังขา • ขาหนีบ • ก้นข้าง',
+          tag: 'weight',
+          action: { label: 'ไปตาราง Main Leg', page: 'weight', tab: 'split', sub: 'leg' },
+        },
+        evening: { title: 'พัก', detail: 'เน้นฟื้นตัวและโปรตีนครบ 160–170 g', tag: 'rest' },
+        reason: 'เวทขาหนัก (ห่าง Lower 2 เต็ม 3 วัน + คั่นด้วยวันพักและวัน Push)',
+      },
+      {
+        dayIndex: 3, short: 'พฤ.', name: 'พฤหัสฯ',
+        morning: {
+          title: 'Main Pull (14 เซต)',
+          detail: 'หลัง • สะพานคอ • ไหล่หลัง • ไบเซป & แขนท่อนล่าง',
+          tag: 'weight',
+          action: { label: 'ไปตาราง Main Pull', page: 'weight', tab: 'split', sub: 'pull' },
+        },
+        evening: {
+          title: 'พัก (หรือ Opt Wk 3+: Easy ~3.5K)',
+          detail: 'เฉพาะกรณีนอนครบ 7.5+ ชม., RHR ปกติ และแรงเวทไม่ตก',
+          tag: 'optional',
+        },
+        reason: 'เวทล้วน ท่อนบนพักจาก Push 48 ชม. เป๊ะ / ขาพักเต็มวัน',
+      },
+      {
+        dayIndex: 4, short: 'ศ.', name: 'ศุกร์',
+        morning: {
+          title: 'Run 1: Long Run (45–60 น.)',
+          detail: 'Steady Zone 2 (138–152 bpm) • ชัน 0.5%',
+          tag: 'run',
+          action: { label: 'ไปแผนวิ่ง 5 สัปดาห์', page: 'running', tab: 'plan', sub: 'w2' },
+        },
+        evening: { title: 'พัก', detail: 'เติมคาร์บและน้ำให้เพียงพอหลังวิ่งยาว', tag: 'rest' },
+        reason: 'วิ่งยาวล้วน ห่าง Main Leg 48 ชม. เป๊ะ',
+      },
+      {
+        dayIndex: 5, short: 'ส.', name: 'เสาร์',
+        morning: {
+          title: 'Secondary Upper (16 เซต)',
+          detail: 'อก 4 • หลัง/Traps 6 • ไหล่ข้าง 2 • แขน 4 (~65–70 น.)',
+          tag: 'weight',
+          action: { label: 'ไปตาราง Upper 2', page: 'weight', tab: 'split', sub: 'upper2' },
+        },
+        evening: { title: 'พัก', detail: 'เก็บความสดของขาเตรียมวิ่ง Tempo เช้าวันอาทิตย์', tag: 'rest' },
+        reason: 'เวทล้วน ท่อนบนพักจาก Pull 48 ชม. เป๊ะ ไม่ต้องควบวิ่งแล้ว',
+      },
+      {
+        dayIndex: 6, short: 'อา.', name: 'อาทิตย์',
+        morning: {
+          title: 'Run 2: Tempo Run (35–45 น.)',
+          detail: 'เติมคาร์บ 15–20 g ก่อนวิ่ง • Cruise / Steady Tempo',
+          tag: 'run',
+          action: { label: 'ไปแผนวิ่ง 5 สัปดาห์', page: 'running', tab: 'plan', sub: 'w2' },
+        },
+        evening: {
+          title: 'Lower 2: Hypertrophy (8 เซต)',
+          detail: 'ห่างจากวิ่งเช้า 4–6 ชม. • เสถียรสูง ล้าหลังล่างต่ำ',
+          tag: 'weight',
+          action: { label: 'ไปตาราง Lower 2', page: 'weight', tab: 'split', sub: 'lower2' },
+        },
+        reason: 'Double #2: วันหยุดสะดวกแบ่งเช้า–เย็น ห่าง Main Leg 4 วันเต็ม จบแล้วเข้า Rest Day ทันที',
+      },
+    ];
+
+    const WEIGHT_DAYS = {
+      push: {
+        id: 'push',
+        pill: 'อ. Main Push (14)',
+        title: 'วันอังคาร — Main Push (14 Working Sets)',
+        subtitle: 'อก 6 / ไหล่ 4 / ไตรเซป 4 • พัก Compound 2.5–3 น. / Isolation 1.5–2 น.',
+        exercises: [
+          { id: 'push_1', name: 'Smith Machine Incline Press (30°)', setsReps: '2 × 6–9', maxRep: 9, rir: '1', badges: [], note: 'ปรับเบาะ 30° เน้นอกบนแนวตรง โหลดหนักและวัดผล Progression ชัด' },
+          { id: 'push_2', name: 'Flat Chest Press (Nautilus)', setsReps: '2 × 6–9', maxRep: 9, rir: '0–1', badges: [], note: 'เล่น 2 แขนปกติ เน้นอกกลาง (เครื่องแขน Converging)' },
+          { id: 'push_3', name: 'Neutral-Grip Shoulder Press (Nautilus)', setsReps: '2 × 12–15', maxRep: 15, rir: '1', badges: ['ช้า 3 วิ', 'เซฟศอก'], note: 'สลับขึ้นลำดับ 3 หยุดจังหวะลงตื้นนิดเดียว (หากเจ็บปลายศอกสลับเป็น Cable Front Raise)' },
+          { id: 'push_4', name: 'Single-Arm Pec Deck', setsReps: '2 × 10–12/ข้าง', maxRep: 12, rir: '0', badges: ['เซฟไหล่'], note: 'บิดตัวเล็กน้อยให้แขนพาดข้ามแกนกลาง ห้ามปล่อยแขนยืดเลยแนวลำตัวไปด้านหลังมากเกินไป' },
+          { id: 'push_5', name: 'Single-Arm Cable Lateral Raise', setsReps: '2 × 12–15/ข้าง', maxRep: 15, rir: '0', badges: [], note: 'ปรับรอกสูงระดับข้อมือ/หน้าขาให้มีแรงตึงตั้งแต่เริ่มยก' },
+          { id: 'push_6', name: 'Single-Arm Cuffed Tricep Extension', setsReps: '2 × 12–15/ข้าง', maxRep: 15, rir: '0', badges: ['ช้า 3 วิ', 'เซฟศอก'], note: 'เล่น Straight Sets รัด Cuff สูงเพื่อตัดภาระข้อมือและลดแรงเค้นข้อศอก' },
+          { id: 'push_7', name: 'Cable Bar JM Press / Two-Handed Bar Pushdown', setsReps: '2 × 12–15', maxRep: 15, rir: '0–1', badges: ['ช้า 3 วิ', 'เซฟศอก'], note: 'แทน Overhead Ext ที่เจ็บศอก แนวสายเคเบิลพยุงนุ่มนวล 2 มือช่วยล็อกแนวข้อศอก' },
+        ],
+      },
+      leg: {
+        id: 'leg',
+        pill: 'พ. Main Leg (14)',
+        title: 'วันพุธ — Main Leg (14 Working Sets)',
+        subtitle: 'น่อง 2 / หน้าขา 4 / หลังขา 4 / ขาหนีบ 2 / ก้นข้าง 2 • ห่าง Lower 2 เต็ม 3 วัน',
+        exercises: [
+          { id: 'leg_1', name: 'Leg Press Calf Raise', setsReps: '2 × 10–15', maxRep: 15, rir: '0', badges: ['ค้าง 2 วิ'], note: 'เปิดท่าแรกไม่สลับกับ Leg Press เลือก Normal หรือ Single-Leg แบบเดียว เหยียดเข่าตรง ค้างจุดยืดล่างสุด 2 วิ' },
+          { id: 'leg_2', name: '45° Leg Press', setsReps: '2 × 6–9', maxRep: 9, rir: '1 / 0–1', badges: [], note: 'ท่าหลักหน้าขา คุมจังหวะลงลึกเท่าที่หลังล่างไม่ม้วนลอยจากเบาะ' },
+          { id: 'leg_3', name: 'Lying Leg Curl', setsReps: '2 × 8–12', maxRep: 12, rir: '0–1', badges: ['ห้ามก้นลอย'], note: 'กดสะโพก/เชิงกรานติดเบาะตลอด ต้านลงช้า' },
+          { id: 'leg_4', name: 'Barbell SLDL (บาร์ปกติ)', setsReps: '2 × 6–9', maxRep: 9, rir: '1', badges: ['STRAPS'], note: 'เปลี่ยนจาก Smith เป็นบาร์ปกติ แนวบาร์ชิดหน้าแข้งธรรมชาติกว่า ล็อกหลังตรง' },
+          { id: 'leg_5', name: 'Single-Leg Extension', setsReps: '2 × 10–12/ข้าง', maxRep: 12, rir: '0', badges: [], note: 'เล่นขาเดียวทั้ง 2 เซต (แก้ปัญหาเครื่องแบบ 2 ขาตันที่ 240 lbs)' },
+          { id: 'leg_6', name: 'Hip Adduction Machine', setsReps: '2 × 10–12', maxRep: 12, rir: '0', badges: [], note: 'โฟกัสขาหนีบ คุมจังหวะเปิด-หุบให้นิ่งไม่กระชาก' },
+          { id: 'leg_7', name: 'Hip Abduction Machine', setsReps: '2 × 15–20', maxRep: 20, rir: '0', badges: ['ช้า 3 วิ'], note: 'ค้างจุดกางสุด 1 วิ + ต้านหุบช้า 3 วิ (หากเกิน 25 ที เปลี่ยนเป็น Single-Leg Cable Hip Abduction)' },
+        ],
+      },
+      pull: {
+        id: 'pull',
+        pill: 'พฤ. Main Pull (14)',
+        title: 'วันพฤหัสบดี — Main Pull (14 Working Sets)',
+        subtitle: 'หลัง/สะพานคอ 8 / ไหล่หลัง 2 / ไบเซป & แขนท่อนล่าง 4 • พักจาก Push 48 ชม.',
+        exercises: [
+          { id: 'pull_1', name: 'Wide Chest-Supported Row', setsReps: '2 × 6–9', maxRep: 9, rir: '0–1', badges: ['STRAPS'], note: 'เปิดท่าแรกเน้นความหนาหลังบน กางศอก (Flared Grip) ปล่อยสะบักยืดสุด-บีบสุด' },
+          { id: 'pull_2', name: 'Wide/Medium Pronated Lat Pulldown (2 แขน)', setsReps: '2 × 6–9', maxRep: 9, rir: '0–1', badges: ['STRAPS'], note: 'จับบาร์ 2 แขนคว่ำมือ (Frontal Grip) เก็บมุมกางศอก (ปีกบน & Teres Major)' },
+          { id: 'pull_3', name: 'Single-Arm Seated Cable Row', setsReps: '2 × 8–12/ข้าง', maxRep: 12, rir: '0', badges: ['STRAPS'], note: 'ดึงศอกแนบลำตัว ใช้มืออีกข้างยันช่วยล็อกตัวลดความล้าหลังล่าง' },
+          { id: 'pull_4', name: 'Shrug (Smith / DB / Cable)', setsReps: '2 × 10–12', maxRep: 12, rir: '0', badges: ['STRAPS'], note: 'ปั้นสะพานคอ (Upper Traps) เอนตัวไปหน้า ~10–15° ดึงไหล่เฉียงขึ้นหาหู' },
+          { id: 'pull_5', name: 'Single-Arm Reverse Pec Deck', setsReps: '2 × 12–15/ข้าง', maxRep: 15, rir: '0', badges: [], note: 'โฟกัสไหล่หลัง คุมสะบักให้นิ่งอย่าบีบสะบักจน Traps แย่งงาน' },
+          { id: 'pull_6', name: 'Single-Arm Machine Preacher Curl', setsReps: '2 × 8–10/ข้าง', maxRep: 10, rir: '0', badges: ['ห้ามล็อกศอก'], note: 'โหลดหนักช่วงกลาง-ยืด คุมจังหวะล่างสุดอย่ากระตุกหรือล็อกศอกตึงเปรี๊ยะ' },
+          { id: 'pull_7', name: 'Cable / Bar Reverse Curl', setsReps: '2 × 10–12', maxRep: 12, rir: '0', badges: ['มือเปล่า', 'เซฟศอก'], note: 'ไม่ใช้ Cuff เพื่อสร้าง Brachioradialis และ Wrist Extensors ช่วยกันเจ็บข้อศอก' },
+        ],
+      },
+      upper2: {
+        id: 'upper2',
+        pill: 'ส. Upper 2 (16)',
+        title: 'วันเสาร์ — Secondary Upper (16 Working Sets)',
+        subtitle: 'เวทล้วน ~65–70 น. • พักจาก Pull 48 ชม. เป๊ะ • เพิ่มอกรวมเป็น 10 เซต/สัปดาห์',
+        exercises: [
+          { id: 'u2_1', name: 'Incline Chest Press (SA Nautilus / Smith / DB)', setsReps: '2 × 10–12', maxRep: 12, rir: '1', badges: [], note: 'เลือกแบบเดียวแล้วยึดยาว ช่วยกระตุ้นอกบนและไหล่หน้ารอบที่ 2' },
+          { id: 'u2_2', name: 'Single-Arm Pec Deck', setsReps: '2 × 10–12/ข้าง', maxRep: 12, rir: '0', badges: ['เซฟไหล่'], note: 'เพิ่มอกเป็น 10 เซต/สัปดาห์ ไม่ใช้ข้อศอกออกแรงเหยียด ไม่เพิ่มล้า CNS' },
+          { id: 'u2_3', name: 'MAG / Neutral-Grip Lat Pulldown', setsReps: '2 × 10–12', maxRep: 12, rir: '0–1', badges: ['STRAPS'], note: 'เก็บมุมดึงศอกด้านหน้า (คู่กับ Frontal ในวัน Main Pull)' },
+          { id: 'u2_4', name: 'Seated Cable Row (MAG Neutral Close-Grip)', setsReps: '2 × 10–12', maxRep: 12, rir: '0–1', badges: ['STRAPS'], note: 'เก็บมุมดึง 2 แขนแนบลำตัว (คู่กับ Single-Arm ในวัน Main Pull)' },
+          { id: 'u2_5', name: 'Kelso Shrug (Chest-Supported Row)', setsReps: '2 × 10–12', maxRep: 12, rir: '0', badges: ['STRAPS'], note: 'เหยียดแขนตรงเกือบสุด บีบ-คลายสะบักเน้น Mid-Traps/Rhomboids' },
+          { id: 'u2_6', name: 'Single-Arm Cable Lateral Raise', setsReps: '2 × 12–15/ข้าง', maxRep: 15, rir: '0', badges: [], note: 'เก็บไหล่ข้างรอบที่ 2' },
+          { id: 'u2_7', name: 'Single-Arm Cuffed Tricep Extension', setsReps: '2 × 12–15/ข้าง', maxRep: 15, rir: '0', badges: ['ช้า 3 วิ', 'เซฟศอก'], note: 'เก็บไตรเซปรอบที่ 2 เซฟข้อศอก' },
+          { id: 'u2_8', name: 'Single-Arm Machine Preacher Curl', setsReps: '2 × 10–12/ข้าง', maxRep: 12, rir: '0', badges: ['ห้ามล็อกศอก'], note: 'เก็บไบเซปรอบที่ 2 ใช้ช่วง Reps สูงกว่าวัน Pull เพื่อลดแรงเค้นสะสมที่ข้อศอก' },
+        ],
+      },
+      lower2: {
+        id: 'lower2',
+        pill: 'อา. Lower 2 (8)',
+        title: 'วันอาทิตย์เย็น — Lower 2: Hypertrophy (8 Working Sets)',
+        subtitle: 'เวทขา ~30–35 น. • ห่างวิ่ง Tempo เช้า 4–6 ชม. • เสถียรสูง ความล้าหลังล่างต่ำ',
+        exercises: [
+          { id: 'l2_1', name: 'Leg Press Calf Raise', setsReps: '2 × 12–15', maxRep: 15, rir: '0', badges: ['ค้าง 2 วิ'], note: 'เปิดท่าแรก เหยียดเข่าตรง ค้างจุดยืดล่างสุด 2 วิ' },
+          { id: 'l2_2', name: 'Lying Leg Curl', setsReps: '2 × 10–12', maxRep: 12, rir: '0–1', badges: ['ห้ามก้นลอย'], note: 'กระตุ้นหลังขารอบ 2 แบบไม่กินแรงหลังล่าง' },
+          { id: 'l2_3', name: 'Single-Leg 45° Leg Press (หรือ Smith BSS)', setsReps: '2 × 8–10/ข้าง', maxRep: 10, rir: '1', badges: [], note: 'ท่า Compound หลัก ความเสถียรสูง ลดความล้า CNS (เลือกแบบเดียวแล้วยึดยาว)' },
+          { id: 'l2_4', name: 'Single-Leg Extension', setsReps: '2 × 10–12/ข้าง', maxRep: 12, rir: '0', badges: [], note: 'เก็บหน้าขาส่วน Rectus Femoris เต็มระยะ เลี่ยงเครื่องตัน 240 lbs' },
+        ],
+        footerNote: 'ตัวเลือกเสริมเฉพาะช่วงฟื้นตัวดีมาก: 45° Back Extension 2 × 10–12 reps (0–1 RIR)',
+      },
+    };
+
+    // Page 5 Tab 1: Run Blueprints Library (15 Formulas — Structured for Vertical 3-Step Card)
+    const RUN_BLUEPRINTS = {
+      easy: {
+        id: 'easy',
+        label: 'Easy & Recovery',
+        desc: 'สร้างฐานความคุ้นชิน เผาผลาญพลังงานโดยไม่รบกวนระบบประสาท และคลายความล้าของขา',
+        items: [
+          {
+            name: '1. Comfort Easy (~3.5K เสริมตอนเย็น)',
+            phase: 'Phase 1 Active',
+            wu: [
+              { label: 'นอกลู่', text: 'หมุนข้อเท้า & เหวี่ยงขา 3 น.' },
+              { label: 'บนลู่', text: 'เดินเร็ว 4 น. @ 5.0–5.5 km/h ชัน 0.5%' },
+            ],
+            badges: ['~28–31 นาที', '~3.5 km', '5.8–6.4 km/h', 'Avg HR 132–141', 'ชัน 0.5%'],
+            mainBullets: [
+              'วิ่งสบายต่อเนื่อง (Pace 9\'22"–10\'21") คุม HR ต่ำกว่าฐาน 144 bpm ของวันที่ 25 พ.ย.',
+              'ใช้เป็นโบนัสดันก้าวแตะ ~10,000 ก้าว ไม่ต้องกินแคลอรี่ชดเชยเพิ่ม',
+            ],
+            tip: 'หากน่อง/เข่าตึง สลับเป็น Recovery Walk / Incline Swap ได้ทันที',
+            cd: [
+              { label: 'บนลู่', text: 'เดินราบ 4 น. @ 4.2–4.8 km/h' },
+              { label: 'นอกลู่', text: 'ยืดน่อง & สะโพก 3 น.' },
+            ],
+          },
+          {
+            name: '2. Standard Zone 2 Easy (แกนหลัก 30–40 น.)',
+            phase: 'Phase 1 Active',
+            wu: [
+              { label: 'นอกลู่', text: 'Dynamic Mobility 4–5 น.' },
+              { label: 'บนลู่', text: 'เดิน/จ็อกเบา 4–5 น. @ 5.0–5.8 km/h ชัน 0.5%' },
+            ],
+            badges: ['30–40 นาที', '6.0–6.6 km/h', 'HR 138–150 (Z2)', 'ชัน 0.5%'],
+            mainBullets: [
+              'วิ่งจังหวะสบายต่อเนื่อง (Pace 9\'05"–10\'00") พูดเป็นประโยคได้',
+              'โฟกัสคุม HR นิ่งใน Zone 2 ห้ามเร่งสปีดแข่งกับตัวเอง',
+            ],
+            tip: 'ถ้า HR พุ่งเกิน 155 bpm เร็วกว่ากำหนด กดลดสปีดลง 0.3–0.5 km/h ทันที',
+            cd: [
+              { label: 'บนลู่', text: 'เดินผ่อน 4–5 น. @ 4.2–5.0 km/h (HR < 120)' },
+              { label: 'นอกลู่', text: 'Static Stretching ครบ 5 ท่า (5 น.)' },
+            ],
+          },
+          {
+            name: '3. Progressive Easy (สูตรอ้างอิง 25 พ.ย.)',
+            phase: 'Phase 1 Active',
+            wu: [
+              { label: 'นอกลู่', text: 'Dynamic Mobility 4–5 น.' },
+              { label: 'บนลู่', text: 'ชัน 3.0% สปีด 6.0 km/h นาน 3 น. → ลดชัน 0.5%' },
+            ],
+            badges: ['30–40 นาที', '6.6 → 6.8 km/h', 'HR 138–150', 'ชัน 0.5%'],
+            mainBullets: [
+              'ไต่สปีดแบบนุ่มนวล: เริ่ม 6.6 km/h → ขยับ 6.7 → คงที่ 6.8 km/h',
+              'ใช้จำลองเงื่อนไขเดียวกับวันทดสอบ Aerobic Efficiency Check ใน Week 5',
+            ],
+            tip: null,
+            cd: [
+              { label: 'บนลู่', text: 'เดินผ่อน 4–5 น. @ 4.2–5.0 km/h (HR < 120)' },
+              { label: 'นอกลู่', text: 'Static Stretching ครบ 5 ท่า (5 น.)' },
+            ],
+          },
+          {
+            name: '4. Recovery Walk / Incline Swap (ไร้แรงกระแทก)',
+            phase: 'Phase 1 Active',
+            wu: [
+              { label: 'บนลู่', text: 'เดินราบ 3 น. @ 4.5–5.0 km/h' },
+            ],
+            badges: ['25–30 นาที', '5.0–5.8 km/h', 'ชัน 1.5–8.0%', 'HR < 142'],
+            mainBullets: [
+              'เดินเร็วชันกลาง (1.5–8.0%) หรือเดินชันสูง 8–12% @ 4.5–5.2 km/h',
+              'ตัดแรงกระแทกที่น่อง/เข่า 100% ในวันที่ขาหนืดจากเวทหนัก',
+            ],
+            tip: 'ใช้แทนวันวิ่งเสริม Optional ได้ทุกเมื่อที่รู้สึกขาตึง',
+            cd: [
+              { label: 'บนลู่', text: 'เดินราบ 3–4 น. @ 4.2–4.8 km/h' },
+              { label: 'นอกลู่', text: 'ยืดน่อง & สะโพก 3 น.' },
+            ],
+          },
+        ],
+      },
+      long: {
+        id: 'long',
+        label: 'Long Run',
+        desc: 'สร้างฐานแอโรบิก ฝึกดึงไขมันเป็นพลังงานหลัก และคุม Cardiac Drift ในระยะเวลา 45–60 นาที',
+        items: [
+          {
+            name: '1. Steady Aerobic Zone 2 (แกนหลักวันศุกร์)',
+            phase: 'Phase 1 Active',
+            wu: [
+              { label: 'นอกลู่', text: 'Dynamic Mobility 5 น.' },
+              { label: 'บนลู่', text: 'ชัน 3.0% สปีด 6.0 (3 น.) → ลดชัน 0.5% จ็อกต่อ 2 น. (5.5–5.8)' },
+            ],
+            badges: ['45–60 นาที', '6.2–6.7 km/h', 'HR 138–152 (Z2)', 'ชัน 0.5%'],
+            mainBullets: [
+              'วิ่งต่อเนื่องยาว (Pace 8\'57"–9\'41") ล็อกสปีดนิ่งตลอดเซสชัน',
+              'โฟกัสคุม Cardiac Drift ครึ่งหลังไม่ให้ไหลทะลุ 155 bpm',
+            ],
+            tip: 'หากขาหนืดจาก Main Leg สามารถสลับใช้สูตร Run-Walk 9:1 ได้ทันที',
+            cd: [
+              { label: 'บนลู่', text: 'เดินผ่อน 5 น. @ 4.5–5.0 km/h (HR < 120)' },
+              { label: 'นอกลู่', text: 'Static Stretching ครบ 5 ท่า (5 น.)' },
+            ],
+          },
+          {
+            name: '2. Run-Walk 9:1 Endurance (สูตรถนอมขา)',
+            phase: 'Phase 1 Active',
+            wu: [
+              { label: 'นอกลู่', text: 'Dynamic Mobility 5 น.' },
+              { label: 'บนลู่', text: 'ชัน 3.0% สปีด 6.0 (3 น.) → ลดชัน 0.5% จ็อกต่อ 2 น.' },
+            ],
+            badges: ['4–5 รอบ', 'วิ่ง 9 น. / เดิน 1 น.', '6.6 / 5.2 km/h', 'HR < 155'],
+            mainBullets: [
+              'ช่วงวิ่ง: 9 นาที @ 6.6–6.7 km/h ชัน 0.5%',
+              'ช่วงพัก: เดิน 1 นาที @ 5.2 km/h เพื่อกด HR และลดแรงกระแทกสะสม',
+            ],
+            tip: 'เหมาะมากสำหรับวันศุกร์ที่ขายังตึงจากวันพุธ (Main Leg)',
+            cd: [
+              { label: 'บนลู่', text: 'เดินผ่อน 5 น. @ 4.5–5.0 km/h (HR < 120)' },
+              { label: 'นอกลู่', text: 'Static Stretching ครบ 5 ท่า (5 น.)' },
+            ],
+          },
+          {
+            name: '3. Fast-Finish Long Run (สัปดาห์พีค Week 4)',
+            phase: 'Phase 1 Active',
+            wu: [
+              { label: 'นอกลู่', text: 'Dynamic Mobility 5 น.' },
+              { label: 'บนลู่', text: 'ชัน 3.0% สปีด 6.0 (3 น.) → ลดชัน 0.5% จ็อกต่อ 2 น.' },
+            ],
+            badges: ['60 นาทีรวม', '50 น. Z2 + 10 น. Z3', '6.5 → 7.1 km/h', 'ชัน 0.5%'],
+            mainBullets: [
+              '50 น. แรก: วิ่ง Steady @ 6.4–6.6 km/h (HR 140–150 bpm)',
+              '10 น. ท้าย: เร่งปิดท้าย @ 7.0–7.2 km/h (HR 155–162 bpm)',
+            ],
+            tip: 'ฝึกความทนทานช่วงขาเริ่มล้าโดยไม่กินระบบประสาทเท่า Interval',
+            cd: [
+              { label: 'บนลู่', text: 'เดินผ่อน 5–6 น. @ 4.5–5.0 km/h (HR < 120)' },
+              { label: 'นอกลู่', text: 'Static Stretching ครบ 5 ท่า (5 น.)' },
+            ],
+          },
+        ],
+      },
+      tempo: {
+        id: 'tempo',
+        label: 'Tempo & Threshold',
+        desc: 'ดันเพดานความเร็วช่วง 7.0–7.6 km/h (Lactate Threshold) โดยไม่ลาก HR ทะลุ Zone 5 • เติมคาร์บ 15–20 g ก่อนวิ่ง 20–30 น.',
+        items: [
+          {
+            name: '1. Cruise Intervals (3 × 5–6 นาที)',
+            phase: 'Phase 1 Active',
+            wu: [
+              { label: 'นอกลู่', text: 'Dynamic Mobility 5 น.' },
+              { label: 'บนลู่', text: 'จ็อกเบา 6–8 น. (5.5–6.3) + Strides 2 รอบ (15–20 วิ @ 8.0–8.4 / เดิน 45 วิ)' },
+            ],
+            badges: ['3 × 5–6 นาที', '7.1–7.6 km/h', 'พักเดิน 2 น.', 'HR 154–166'],
+            mainBullets: [
+              'ช่วงวิ่ง: 5–6 นาที @ 7.1–7.6 km/h (Pace 7\'54"–8\'27") ชัน 0.5%',
+              'ช่วงพัก: เดินพัก 2 นาที @ 5.2 km/h ระหว่างรอบ เพื่อคุมฟอร์มและรอบขาให้กระชับ',
+            ],
+            tip: 'เติมคาร์บย่อยไว 15–20 g ก่อนวิ่ง (เช่น กล้วยครึ่งลูก) หักจากโควต้ารายวัน',
+            cd: [
+              { label: 'บนลู่', text: 'จ็อกเบา 3–5 น. (5.5–6.0) → เดินผ่อน 4 น. (4.5–5.0)' },
+              { label: 'นอกลู่', text: 'Static Stretching ครบ 5 ท่า (5 น.)' },
+            ],
+          },
+          {
+            name: '2. Steady Continuous Tempo (12–18 นาที)',
+            phase: 'Phase 1 Active',
+            wu: [
+              { label: 'นอกลู่', text: 'Dynamic Mobility 5 น.' },
+              { label: 'บนลู่', text: 'จ็อกเบา 6–8 น. (5.5–6.3) + Strides 2 รอบ (15–20 วิ @ 8.0–8.4 / เดิน 45 วิ)' },
+            ],
+            badges: ['12–18 นาที', '7.0–7.6 km/h', 'HR 155–166', 'ชัน 0.5%'],
+            mainBullets: [
+              'วิ่งแช่ต่อเนื่องรวดเดียว ความรู้สึก Comfortably Hard (เหนื่อยแต่คุมลมหายใจได้)',
+              'ห้ามออกตัวแรงเกินไปใน 5 น. แรก เพื่อไม่ให้ HR ไหลทะลุ Zone 5',
+            ],
+            tip: 'เหมาะกับวันอาทิตย์เช้า (ห่าง Lower 2 ตอนเย็น 4–6 ชม.)',
+            cd: [
+              { label: 'บนลู่', text: 'จ็อกเบา 3–5 น. → เดินผ่อน 4 น. (4.5–5.0)' },
+              { label: 'นอกลู่', text: 'Static Stretching ครบ 5 ท่า (5 น.)' },
+            ],
+          },
+          {
+            name: '3. Progressive Tempo Ladder (ไต่สปีด 25 น.)',
+            phase: 'Phase 2 Unlock',
+            wu: [
+              { label: 'นอกลู่', text: 'Dynamic Mobility 5 น.' },
+              { label: 'บนลู่', text: 'จ็อกเบา 8 น. (5.5–6.3) + Strides 2 รอบ' },
+            ],
+            badges: ['25 นาทีรวม', '7.0 → 7.4 → 7.7 km/h', 'HR 154–170', 'ชัน 0.5%'],
+            mainBullets: [
+              'ขั้นที่ 1: 10 นาที @ 7.0 km/h (Z3)',
+              'ขั้นที่ 2: 10 นาที @ 7.4 km/h (Z3 ปลาย–Z4 ต้น)',
+              'ขั้นที่ 3: 5 นาที @ 7.7 km/h (Z4)',
+            ],
+            tip: 'ปลดล็อกใช้งานในเฟส 2 หลังจบ Diet Break (ช่วง 18% → 15% BF)',
+            cd: [
+              { label: 'บนลู่', text: 'จ็อกเบา 5 น. → เดินผ่อน 4 น.' },
+              { label: 'นอกลู่', text: 'Static Stretching ครบ 5 ท่า (5 น.)' },
+            ],
+          },
+        ],
+      },
+      speed: {
+        id: 'speed',
+        label: 'Speed & Fartlek',
+        desc: 'ปลุกระบบประสาท ขยับรอบขา (Cadence) จากฐาน 143–149 spm และฝึกเปลี่ยนจังหวะความเร็ว',
+        items: [
+          {
+            name: '1. Easy + Cadence Strides (4–6 × 30 วิ)',
+            phase: 'Phase 1 Active',
+            wu: [
+              { label: 'นอกลู่', text: 'Dynamic Mobility 4–5 น.' },
+              { label: 'บนลู่', text: 'เดิน/จ็อกเบา 4–5 น. @ 5.0–5.8 km/h ชัน 0.5%' },
+            ],
+            badges: ['Easy 30 น.', 'Strides 4–6 × 30 วิ', '8.2–8.4 km/h', 'ชัน 0.5%'],
+            mainBullets: [
+              'ช่วงหลัก: วิ่ง Easy 30 น. @ 6.2–6.6 km/h (HR 138–150 bpm)',
+              'ปิดท้าย Strides: เร่งลื่นๆ 30 วิ @ 8.2–8.4 km/h + เดินพัก 45 วิ @ 5.0 km/h',
+            ],
+            tip: 'เน้นก้าวสั้น ซอยขาไว ไม่กระแทกส้น เพื่อขยับรอบขาจาก 143–149 spm',
+            cd: [
+              { label: 'บนลู่', text: 'เดินผ่อน 4–5 น. @ 4.2–5.0 km/h (HR < 120)' },
+              { label: 'นอกลู่', text: 'Static Stretching ครบ 5 ท่า (5 น.)' },
+            ],
+          },
+          {
+            name: '2. Structured Fartlek 2/2 (5 รอบ)',
+            phase: 'Phase 2 Unlock',
+            wu: [
+              { label: 'นอกลู่', text: 'Dynamic Mobility 5 น.' },
+              { label: 'บนลู่', text: 'จ็อกเบา 6–8 น. + Strides 2 รอบ' },
+            ],
+            badges: ['5 × (2 น. / 2 น.)', '7.6–8.0 km/h', 'HR 164–174 (Z4)', 'ชัน 0.5%'],
+            mainBullets: [
+              'ช่วงเร่ง: 2 นาที @ 7.6–8.0 km/h ชัน 0.5%',
+              'ช่วงพัก: เดิน/จ็อกเบา 2 นาที @ 5.2–5.5 km/h',
+            ],
+            tip: 'ใช้สลับกับวัน Tempo ในเฟส 2 เพื่อเพิ่มความสนุกและสปีด',
+            cd: [
+              { label: 'บนลู่', text: 'จ็อกเบา 4 น. → เดินผ่อน 4 น.' },
+              { label: 'นอกลู่', text: 'Static Stretching ครบ 5 ท่า (5 น.)' },
+            ],
+          },
+          {
+            name: '3. Pyramid Ladder 1-2-3-2-1',
+            phase: 'Phase 2 Unlock',
+            wu: [
+              { label: 'นอกลู่', text: 'Dynamic Mobility 5 น.' },
+              { label: 'บนลู่', text: 'จ็อกเบา 8 น. + Strides 2 รอบ' },
+            ],
+            badges: ['1-2-3-2-1 นาที', '7.6–8.0 km/h', 'HR 164–176', 'ชัน 0.5%'],
+            mainBullets: [
+              'เร่งเป็นขั้นบันได 1 → 2 → 3 → 2 → 1 นาที @ 7.6–8.0 km/h',
+              'คั่นพักเดินครึ่งหนึ่งของเวลาเร่งแต่ละท่อน (0.5 / 1 / 1.5 / 1 / 0.5 น.)',
+            ],
+            tip: null,
+            cd: [
+              { label: 'บนลู่', text: 'จ็อกเบา 5 น. → เดินผ่อน 4 น.' },
+              { label: 'นอกลู่', text: 'Static Stretching ครบ 5 ท่า (5 น.)' },
+            ],
+          },
+        ],
+      },
+      interval: {
+        id: 'interval',
+        label: 'Interval & 4x4',
+        desc: 'ปลดล็อกในเฟส 2 (หลังจบ Diet Break สู่ 15% BF) เพื่อยกระดับ VO2 Max สลับกับวัน Tempo สัปดาห์เว้นสัปดาห์',
+        items: [
+          {
+            name: '1. Norwegian 4x4 (VO2 Max มาตรฐาน)',
+            phase: 'Phase 2 Unlock',
+            wu: [
+              { label: 'นอกลู่', text: 'Dynamic Mobility 5 น.' },
+              { label: 'บนลู่', text: 'จ็อกเบา 8–10 น. + Strides 2 รอบ' },
+            ],
+            badges: ['4 × 4 นาที', '7.8–8.4 km/h', 'พัก 3 น.', 'HR 168–180 (Z4–5)'],
+            mainBullets: [
+              'ช่วงหนัก: วิ่ง 4 นาที @ 7.8–8.4 km/h ชัน 0.5% (ดัน HR แตะ 85–95% HRR)',
+              'ช่วงพัก: เดิน/จ็อกเบา 3 นาที @ 5.0–5.5 km/h ระหว่างรอบ',
+            ],
+            tip: 'พักไว้ก่อนใน 5 วีคแรกเพื่อเซฟขาและ CNS ให้วันเวท',
+            cd: [
+              { label: 'บนลู่', text: 'จ็อกเบา 5 น. → เดินผ่อน 5 น.' },
+              { label: 'นอกลู่', text: 'Static Stretching ครบ 5 ท่า (5 น.)' },
+            ],
+          },
+          {
+            name: '2. 400m Repeats (6–8 รอบ)',
+            phase: 'Phase 2 Unlock',
+            wu: [
+              { label: 'นอกลู่', text: 'Dynamic Mobility 5 น.' },
+              { label: 'บนลู่', text: 'จ็อกเบา 8 น. + Strides 3 รอบ' },
+            ],
+            badges: ['6–8 × 400m', '8.0–8.5 km/h', 'พักเดิน 90 วิ', 'HR 170–182'],
+            mainBullets: [
+              'ช่วงหนัก: วิ่ง 400m (~2:45–3:00 น.) @ 8.0–8.5 km/h ชัน 0.5%',
+              'ช่วงพัก: เดินพัก 90 วินาทีระหว่างรอบ',
+            ],
+            tip: null,
+            cd: [
+              { label: 'บนลู่', text: 'จ็อกเบา 5 น. → เดินผ่อน 5 น.' },
+              { label: 'นอกลู่', text: 'Static Stretching ครบ 5 ท่า (5 น.)' },
+            ],
+          },
+          {
+            name: '3. Incline Power Surge (ชัน 2.5%)',
+            phase: 'Phase 2 Unlock',
+            wu: [
+              { label: 'นอกลู่', text: 'Dynamic Mobility 5 น.' },
+              { label: 'บนลู่', text: 'จ็อกเบา 8 น. + Strides 2 รอบ' },
+            ],
+            badges: ['6–8 × 90 วิ', 'ชัน 2.5%', '7.5–8.0 km/h', 'พัก 2 น.'],
+            mainBullets: [
+              'ช่วงหนัก: วิ่งขึ้นเนินชัน 2.5% นาน 90 วินาที @ 7.5–8.0 km/h (ลดแรงกระแทกเข่า)',
+              'ช่วงพัก: ปรับชันลง 0.5% เดินพัก 2 นาที',
+            ],
+            tip: 'สร้างกำลังก้น-น่องและ VO2 Max โดยแรงกระแทกต่ำกว่าวิ่งราบสปีดสูง',
+            cd: [
+              { label: 'บนลู่', text: 'จ็อกเบา 4 น. → เดินผ่อน 4 น.' },
+              { label: 'นอกลู่', text: 'Static Stretching ครบ 5 ท่า (5 น.)' },
+            ],
+          },
+        ],
+      },
+    };
+
+    // Page 5 Tab 2: 5-Week Running Plan (Structured for Vertical 3-Step Card + Checkboxes)
+    const FIVE_WEEK_PLAN = {
+      w1: {
+        id: 'w1',
+        pill: 'Week 1 (เดิม)',
+        title: 'Week 1: Base & Calibrate (ตารางเดิม)',
+        structure: 'จ. Rest | อ. Leg | พ. Push | พฤ. Long Run | ศ. Pull | ส. Tempo + Lower 2 | อา. Upper 2 + Easy (พักวิ่งเสริม Optional เย็นไว้ก่อน)',
+        sessions: [
+          {
+            id: 'w1_d4',
+            header: 'พฤหัสฯ เช้า | Run 1: Long Run (Steady Z2)',
+            sub: 'ห่าง Main Leg 48 ชม.',
+            tag: 'Long Run',
+            wu: [
+              { label: 'นอกลู่', text: 'Dynamic Mobility 5 น.' },
+              { label: 'บนลู่', text: 'ชัน 3.0% สปีด 6.0 (3 น.) → ลดชัน 0.5% จ็อกต่อ 2 น. (5.5–5.8)' },
+            ],
+            badges: ['45 นาที', '~4.8 km', '6.2–6.6 km/h', 'HR 138–150 (Z2)', 'ชัน 0.5%'],
+            mainBullets: [
+              'วิ่งต่อเนื่อง 45 นาที (Pace 9\'05"–9\'41") คุม HR นิ่งใน Zone 2',
+            ],
+            tip: 'หากขาหนืดจากวันขา ใช้สูตร Run-Walk 9:1 ได้ (วิ่ง 9 น. @ 6.6 + เดิน 1 น. @ 5.2)',
+            cd: [
+              { label: 'บนลู่', text: 'เดินผ่อน 5 น. @ 4.5–5.0 km/h (HR < 120)' },
+              { label: 'นอกลู่', text: 'Static Stretching ครบ 5 ท่า (5 น.)' },
+            ],
+          },
+          {
+            id: 'w1_d6',
+            header: 'เสาร์ เช้า | Run 2: Tempo (Cruise Intervals)',
+            sub: 'เติมคาร์บ 15–20 g ก่อนวิ่ง • เย็น: Lower 2 ห่าง 4–6 ชม.',
+            tag: 'Tempo',
+            wu: [
+              { label: 'นอกลู่', text: 'Dynamic Mobility 5 น.' },
+              { label: 'บนลู่', text: 'จ็อกเบา 6–8 น. (5.5–6.3) + Strides 2 รอบ (15–20 วิ @ 8.0–8.2 / เดิน 45 วิ)' },
+            ],
+            badges: ['3 × 5 นาที', '7.1–7.4 km/h', 'พักเดิน 2 น.', 'HR 154–163', 'ชัน 0.5%'],
+            mainBullets: [
+              'ช่วงวิ่ง: 5 นาที × 3 รอบ @ 7.1–7.4 km/h (Pace 8\'06"–8\'27")',
+              'ช่วงพัก: เดินพัก 2 นาที @ 5.2 km/h คั่นระหว่างรอบ (เนื้องาน 15 น. / รวมพัก 19 น.)',
+            ],
+            tip: 'เติมคาร์บย่อยไว 15–20 g ก่อนวิ่ง 20–30 น.',
+            cd: [
+              { label: 'บนลู่', text: 'จ็อกเบา 3–5 น. (5.5–6.0) → เดินผ่อน 4 น. (4.5–5.0)' },
+              { label: 'นอกลู่', text: 'Static Stretching ครบ 5 ท่า (5 น.)' },
+            ],
+          },
+          {
+            id: 'w1_d7',
+            header: 'อาทิตย์ | Run 3: Easy Run (Standard Z2)',
+            sub: 'คู่กับ Secondary Upper (แยกเวทเช้า / วิ่งเย็นได้)',
+            tag: 'Easy',
+            wu: [
+              { label: 'นอกลู่', text: 'Dynamic Mobility 3–5 น. (ถ้าต่อจากเวททำแค่หมุนข้อเท้า/เหวี่ยงขา 2–3 น.)' },
+              { label: 'บนลู่', text: 'เดิน/จ็อกเบา 4–5 น. @ 5.0–5.8 km/h ชัน 0.5%' },
+            ],
+            badges: ['30 นาที', '6.0–6.5 km/h', 'HR 138–148 (Z2)', 'ชัน 0.5%'],
+            mainBullets: [
+              'วิ่งสบาย 30 นาที (Pace 9\'14"–10\'00") คุม HR นิ่งใน Zone 2 ห้ามเร่งความเร็ว',
+            ],
+            tip: null,
+            cd: [
+              { label: 'บนลู่', text: 'เดินผ่อน 4–5 น. @ 4.2–5.0 km/h (HR < 120)' },
+              { label: 'นอกลู่', text: 'Static Stretching ครบ 5 ท่า (5 น.)' },
+            ],
+          },
+        ],
+      },
+      w2: {
+        id: 'w2',
+        pill: 'Week 2',
+        title: 'Week 2: Aerobic Rhythm (เริ่มตารางใหม่)',
+        structure: 'จ. Rest | อ. Push + Easy | พ. Leg | พฤ. Pull | ศ. Long Run | ส. Upper 2 | อา. Tempo + Lower 2 (ยังพัก Optional เย็นไว้ก่อน)',
+        sessions: [
+          {
+            id: 'w2_d2',
+            header: 'อังคาร เย็น | Run 3: Easy + Cadence Strides',
+            sub: 'เช้า: Main Push • เริ่มขยับรอบขาจาก 143–149 spm',
+            tag: 'Easy + Strides',
+            wu: [
+              { label: 'นอกลู่', text: 'Dynamic Mobility 4–5 น.' },
+              { label: 'บนลู่', text: 'เดิน/จ็อกเบา 4–5 น. @ 5.0–5.8 km/h ชัน 0.5%' },
+            ],
+            badges: ['Easy 30 น.', '6.2–6.6 km/h', 'Strides 4 × 30 วิ', 'HR 138–150'],
+            mainBullets: [
+              'วิ่ง Easy 30 น. @ 6.2–6.6 km/h (HR 138–150 bpm)',
+              'ปิดท้าย Cadence Strides 4 รอบ: เร่ง 30 วิ @ 8.2 km/h + เดินพัก 45 วิ @ 5.0 km/h',
+            ],
+            tip: 'เน้นก้าวสั้น ซอยขาไว ไม่กระแทกส้น',
+            cd: [
+              { label: 'บนลู่', text: 'เดินผ่อน 4–5 น. @ 4.2–5.0 km/h (HR < 120)' },
+              { label: 'นอกลู่', text: 'Static Stretching ครบ 5 ท่า (5 น.)' },
+            ],
+          },
+          {
+            id: 'w2_d5',
+            header: 'ศุกร์ เช้า | Run 1: Long Run (Steady Z2)',
+            sub: 'ห่าง Main Leg (พุธ) 48 ชม. เป๊ะ',
+            tag: 'Long Run',
+            wu: [
+              { label: 'นอกลู่', text: 'Dynamic Mobility 5 น.' },
+              { label: 'บนลู่', text: 'ชัน 3.0% สปีด 6.0 (3 น.) → ลดชัน 0.5% จ็อกต่อ 2 น.' },
+            ],
+            badges: ['50 นาที', '~5.4 km', '6.3–6.7 km/h', 'HR 140–152', 'ชัน 0.5%'],
+            mainBullets: [
+              'วิ่งต่อเนื่อง 50 นาที (Pace 8\'57"–9\'31") คุม HR 140–152 bpm',
+            ],
+            tip: 'ถ้า HR พุ่งทะลุ 155 bpm เร็วกว่ากำหนด กดลดสปีดลง 0.3–0.5 km/h',
+            cd: [
+              { label: 'บนลู่', text: 'เดินผ่อน 5 น. @ 4.5–5.0 km/h (HR < 120)' },
+              { label: 'นอกลู่', text: 'Static Stretching ครบ 5 ท่า (5 น.)' },
+            ],
+          },
+          {
+            id: 'w2_d7',
+            header: 'อาทิตย์ เช้า | Run 2: Steady Tempo',
+            sub: 'เติมคาร์บ 15–20 g ก่อนวิ่ง • เย็น: Lower 2 ห่าง 4–6 ชม.',
+            tag: 'Tempo',
+            wu: [
+              { label: 'นอกลู่', text: 'Dynamic Mobility 5 น.' },
+              { label: 'บนลู่', text: 'จ็อกเบา 6–8 น. (5.5–6.3) + Strides 2 รอบ (15–20 วิ @ 8.0–8.3 / เดิน 45 วิ)' },
+            ],
+            badges: ['12–14 นาที', '7.1–7.4 km/h', 'HR 155–164', 'ชัน 0.5%'],
+            mainBullets: [
+              'Steady Tempo 12–14 นาทีต่อเนื่อง (Pace 8\'06"–8\'27") ฟีลเหนื่อยแต่คุมจังหวะหายใจได้',
+            ],
+            tip: 'จบวันอาทิตย์เข้า Rest Day วันจันทร์เต็มวันทันที',
+            cd: [
+              { label: 'บนลู่', text: 'จ็อกเบา 3–5 น. → เดินผ่อน 4 น. (4.5–5.0)' },
+              { label: 'นอกลู่', text: 'Static Stretching ครบ 5 ท่า (5 น.)' },
+            ],
+          },
+        ],
+      },
+      w3: {
+        id: 'w3',
+        pill: 'Week 3',
+        title: 'Week 3: Drift Control (ตารางใหม่)',
+        structure: 'เริ่มเปิดโควต้า Optional เย็น (พฤหัสฯ) เฉพาะกรณีนอนครบ 7.5+ ชม., RHR ปกติ (ใกล้ฐาน 62 bpm) และแรงเวทไม่ตก',
+        sessions: [
+          {
+            id: 'w3_d2',
+            header: 'อังคาร เย็น | Run 3: Easy + Cadence Strides',
+            sub: 'เช้า: Main Push • ขยับ Strides เป็น 6 รอบ',
+            tag: 'Easy + Strides',
+            wu: [
+              { label: 'นอกลู่', text: 'Dynamic Mobility 4–5 น.' },
+              { label: 'บนลู่', text: 'เดิน/จ็อกเบา 4–5 น. @ 5.0–5.8 km/h' },
+            ],
+            badges: ['Easy 30 น.', '6.4–6.6 km/h', 'Strides 6 × 30 วิ', '8.4 km/h'],
+            mainBullets: [
+              'วิ่ง Easy 30 น. @ 6.4–6.6 km/h (HR 138–150 bpm)',
+              'ปิดท้าย Cadence Strides 6 รอบ: เร่ง 30 วิ @ 8.4 km/h + เดินพัก 45 วิ',
+            ],
+            tip: null,
+            cd: [
+              { label: 'บนลู่', text: 'เดินผ่อน 4–5 น. @ 4.2–5.0 km/h (HR < 120)' },
+              { label: 'นอกลู่', text: 'Static Stretching ครบ 5 ท่า (5 น.)' },
+            ],
+          },
+          {
+            id: 'w3_d4',
+            header: 'พฤหัสฯ เย็น | [Optional] Comfort Easy ~3.5K',
+            sub: 'เช้า: Main Pull • ไม่ใช่ไฟต์บังคับ (ไม่ต้องกินแคลอรี่ชดเชย)',
+            tag: 'Optional',
+            wu: [
+              { label: 'นอกลู่', text: 'หมุนข้อเท้า & เหวี่ยงขา 3 น.' },
+              { label: 'บนลู่', text: 'เดินเร็ว 4 น. @ 5.0–5.5 km/h' },
+            ],
+            badges: ['~28–31 นาที', '~3.5 km', '5.9–6.3 km/h', 'Avg HR 133–141'],
+            mainBullets: [
+              'วิ่ง Comfort Easy เบาๆ ~3.5 km คุม Avg HR 133–141 bpm',
+            ],
+            tip: 'ถ้าน่องตึง สลับเป็นเดินชัน 1.5–8.0% @ 5.0–5.8 km/h นาน 25–30 น.',
+            cd: [
+              { label: 'บนลู่', text: 'เดินราบ 4 น. @ 4.2–4.8 km/h' },
+              { label: 'นอกลู่', text: 'ยืดน่อง & สะโพก 3 น.' },
+            ],
+          },
+          {
+            id: 'w3_d5',
+            header: 'ศุกร์ เช้า | Run 1: Long Run (Steady Z2)',
+            sub: 'ห่าง Main Leg 48 ชม. • โฟกัสคุม Cardiac Drift ครึ่งหลัง',
+            tag: 'Long Run',
+            wu: [
+              { label: 'นอกลู่', text: 'Dynamic Mobility 5 น.' },
+              { label: 'บนลู่', text: 'ชัน 3.0% สปีด 6.0 (3 น.) → ลดชัน 0.5% จ็อกต่อ 2 น.' },
+            ],
+            badges: ['55 นาที', '~6.0 km', '6.4–6.7 km/h', 'HR 140–153', 'ชัน 0.5%'],
+            mainBullets: [
+              'วิ่งต่อเนื่อง 55 นาที (Pace 8\'57"–9\'22") เน้นคุม Cardiac Drift ครึ่งหลังไม่ให้ไหลทะลุ 155 bpm',
+            ],
+            tip: null,
+            cd: [
+              { label: 'บนลู่', text: 'เดินผ่อน 5 น. @ 4.5–5.0 km/h (HR < 120)' },
+              { label: 'นอกลู่', text: 'Static Stretching ครบ 5 ท่า (5 น.)' },
+            ],
+          },
+          {
+            id: 'w3_d7',
+            header: 'อาทิตย์ เช้า | Run 2: Cruise Intervals',
+            sub: 'เติมคาร์บ 15–20 g ก่อนวิ่ง • เย็น: Lower 2 ห่าง 4–6 ชม.',
+            tag: 'Tempo',
+            wu: [
+              { label: 'นอกลู่', text: 'Dynamic Mobility 5 น.' },
+              { label: 'บนลู่', text: 'จ็อกเบา 6–8 น. + Strides 2 รอบ (15–20 วิ @ 8.2–8.4 / เดิน 45 วิ)' },
+            ],
+            badges: ['3 × 6 นาที', '7.3–7.6 km/h', 'พักเดิน 2 น.', 'HR 158–166'],
+            mainBullets: [
+              'ช่วงวิ่ง: 6 นาที × 3 รอบ @ 7.3–7.6 km/h (Pace 7\'54"–8\'13")',
+              'ช่วงพัก: เดินพัก 2 นาที @ 5.2 km/h คั่นระหว่างรอบ',
+            ],
+            tip: null,
+            cd: [
+              { label: 'บนลู่', text: 'จ็อกเบา 3–5 น. → เดินผ่อน 4 น.' },
+              { label: 'นอกลู่', text: 'Static Stretching ครบ 5 ท่า (5 น.)' },
+            ],
+          },
+        ],
+      },
+      w4: {
+        id: 'w4',
+        pill: 'Week 4 (Peak)',
+        title: 'Week 4: Peak Fat Loss Week (ตารางใหม่)',
+        structure: 'สัปดาห์พีคสุดของรอบก่อนผ่อนโหลด — ตัด Strides วันอังคารออกเพื่อเก็บขาไว้รับ Fast-Finish 60 น. และ Steady Tempo 18 น.',
+        sessions: [
+          {
+            id: 'w4_d2',
+            header: 'อังคาร เย็น | Run 3: Pure Easy Z2',
+            sub: 'เช้า: Main Push • งด Strides',
+            tag: 'Easy',
+            wu: [
+              { label: 'นอกลู่', text: 'Dynamic Mobility 4–5 น.' },
+              { label: 'บนลู่', text: 'เดิน/จ็อกเบา 4–5 น. @ 5.0–5.8 km/h' },
+            ],
+            badges: ['35–40 นาที', '6.4–6.7 km/h', 'HR 140–150 (Z2)', 'ชัน 0.5%'],
+            mainBullets: [
+              'Pure Easy 35–40 น. (Pace 8\'57"–9\'22") คุม Zone 2 ล้วน ไม่ต้องทำ Strides',
+            ],
+            tip: null,
+            cd: [
+              { label: 'บนลู่', text: 'เดินผ่อน 4–5 น. @ 4.2–5.0 km/h' },
+              { label: 'นอกลู่', text: 'Static Stretching ครบ 5 ท่า (5 น.)' },
+            ],
+          },
+          {
+            id: 'w4_d4',
+            header: 'พฤหัสฯ เย็น | [Optional] Comfort Easy ~3.5K',
+            sub: 'เช้า: Main Pull • หากขาหนืดแนะนำเดินชันแทน',
+            tag: 'Optional',
+            wu: [
+              { label: 'นอกลู่', text: 'หมุนข้อเท้า & เหวี่ยงขา 3 น.' },
+              { label: 'บนลู่', text: 'เดินเร็ว 4 น. @ 5.0–5.5 km/h' },
+            ],
+            badges: ['~28–31 นาที', '6.0–6.4 km/h', 'Avg HR 133–141'],
+            mainBullets: [
+              'Comfort Easy ~3.5 km คุม Avg HR 133–141 bpm',
+            ],
+            tip: 'หากขาหนืด สลับเป็นเดินชัน 8–12% @ 4.5–5.2 km/h นาน 30 น. (HR Z2)',
+            cd: [
+              { label: 'บนลู่', text: 'เดินราบ 4 น.' },
+              { label: 'นอกลู่', text: 'ยืดน่อง & สะโพก 3 น.' },
+            ],
+          },
+          {
+            id: 'w4_d5',
+            header: 'ศุกร์ เช้า | Run 1: Fast-Finish Long Run (60 น.)',
+            sub: 'ห่าง Main Leg 48 ชม. • แบ่ง 2 ช่วง (Z2 → Z3 ปลาย)',
+            tag: 'Long Run',
+            wu: [
+              { label: 'นอกลู่', text: 'Dynamic Mobility 5 น.' },
+              { label: 'บนลู่', text: 'ชัน 3.0% สปีด 6.0 (3 น.) → ลดชัน 0.5% จ็อกต่อ 2 น.' },
+            ],
+            badges: ['60 นาที (~6.6k)', '50 น. @ 6.4–6.6', '10 น. @ 7.0–7.2', 'ชัน 0.5%'],
+            mainBullets: [
+              '50 น. แรก: วิ่ง Steady @ 6.4–6.6 km/h (Z2: 140–150 bpm)',
+              '10 น. ท้าย: เร่งปิดท้าย @ 7.0–7.2 km/h (Z3 ปลาย: 155–162 bpm)',
+            ],
+            tip: null,
+            cd: [
+              { label: 'บนลู่', text: 'เดินผ่อน 5–6 น. @ 4.5–5.0 km/h (HR < 120)' },
+              { label: 'นอกลู่', text: 'Static Stretching ครบ 5 ท่า (5 น.)' },
+            ],
+          },
+          {
+            id: 'w4_d7',
+            header: 'อาทิตย์ เช้า | Run 2: Steady Tempo Peak',
+            sub: 'เติมคาร์บ 15–20 g ก่อนวิ่ง • เย็น: Lower 2 ห่าง 4–6 ชม.',
+            tag: 'Tempo',
+            wu: [
+              { label: 'นอกลู่', text: 'Dynamic Mobility 5 น.' },
+              { label: 'บนลู่', text: 'จ็อกเบา 6–8 น. + Strides 2 รอบ (15–20 วิ @ 8.2–8.4 / เดิน 45 วิ)' },
+            ],
+            badges: ['18 นาทีต่อเนื่อง', '7.2–7.6 km/h', 'HR 158–166', 'ชัน 0.5%'],
+            mainBullets: [
+              'Steady Tempo 18 น. ต่อเนื่อง (Pace 7\'54"–8\'20") คุม HR 158–166 bpm',
+              'ห้ามออกตัวแรงเกินไปใน 5 น. แรก',
+            ],
+            tip: null,
+            cd: [
+              { label: 'บนลู่', text: 'จ็อกเบา 4–5 น. → เดินผ่อน 4 น.' },
+              { label: 'นอกลู่', text: 'Static Stretching ครบ 5 ท่า (5 น.)' },
+            ],
+          },
+        ],
+      },
+      w5: {
+        id: 'w5',
+        pill: 'Week 5 (Taper)',
+        title: 'Week 5: Taper, Aerobic Check & InBody Prep',
+        structure: 'งด Optional เย็น 100% ตลอดสัปดาห์ เพื่อเคลียร์ความล้า คืนไกลโคเจน-น้ำในขา และเตรียมวัด InBody ก่อนเข้า Diet Break 1 สัปดาห์',
+        inbodyBanner: 'จังหวะวัด InBody ท้ายสัปดาห์ที่ 5: หากวัดเช้าวันอังคาร (09:00 น. ท้องว่าง) ให้งด Lower 2 เย็นวันอาทิตย์ (จบแค่ Light Tempo เช้า) แล้วพักสนิทวันจันทร์เต็มวัน จากนั้นเข้าสู่ Diet Break 1 สัปดาห์ (~2,350–2,450 kcal)',
+        sessions: [
+          {
+            id: 'w5_d2',
+            header: 'อังคาร เย็น | Run 3: Recovery Z2',
+            sub: 'เช้า: Main Push • เน้นคลายความล้า',
+            tag: 'Easy',
+            wu: [
+              { label: 'นอกลู่', text: 'Dynamic Mobility 4–5 น.' },
+              { label: 'บนลู่', text: 'เดิน/จ็อกเบา 4–5 น. @ 5.0–5.8 km/h' },
+            ],
+            badges: ['25–30 นาที', '6.0–6.4 km/h', 'HR 136–146', 'ชัน 0.5%'],
+            mainBullets: [
+              'วิ่งสบาย 25–30 น. (Pace 9\'22"–10\'00") คุม HR Z1 ปลาย–Z2 ต่ำ เน้นฟื้นตัว',
+            ],
+            tip: null,
+            cd: [
+              { label: 'บนลู่', text: 'เดินผ่อน 4–5 น. @ 4.2–5.0 km/h' },
+              { label: 'นอกลู่', text: 'Static Stretching ครบ 5 ท่า (5 น.)' },
+            ],
+          },
+          {
+            id: 'w5_d5',
+            header: 'ศุกร์ เช้า | Run 1: Aerobic Efficiency Check',
+            sub: 'เทียบฐาน 25 พ.ย. (40 น. Avg HR 144 bpm)',
+            tag: 'Fitness Test',
+            wu: [
+              { label: 'นอกลู่', text: 'Dynamic Mobility 5 น.' },
+              { label: 'บนลู่', text: 'ชัน 3.0% สปีด 6.0 (3 น.) → ลดชัน 0.5% (จำลองวอร์ม 25 พ.ย.)' },
+            ],
+            badges: ['40 นาที', '6.6–6.8 km/h', 'เป้า Avg HR < 144', 'ชัน 0.5%'],
+            mainBullets: [
+              'วิ่งทดสอบความฟิต 40 น. @ 6.6–6.8 km/h ชัน 0.5%',
+              'เกณฑ์ผ่าน: หาก Avg HR ต่ำกว่า 144 bpm แปลว่าฐานแอโรบิกพัฒนาขึ้นชัดเจน',
+            ],
+            tip: null,
+            cd: [
+              { label: 'บนลู่', text: 'เดินผ่อน 5 น. @ 4.5–5.0 km/h (HR < 120)' },
+              { label: 'นอกลู่', text: 'Static Stretching ครบ 5 ท่า (5 น.)' },
+            ],
+          },
+          {
+            id: 'w5_d7',
+            header: 'อาทิตย์ เช้า | Run 2: Light Steady Tempo',
+            sub: 'เตรียมวัด InBody เช้าอังคาร (งด Lower 2 เย็นอาทิตย์)',
+            tag: 'Taper',
+            wu: [
+              { label: 'นอกลู่', text: 'Dynamic Mobility 5 น.' },
+              { label: 'บนลู่', text: 'จ็อกเบา 6–8 น. + Strides 2 รอบ (15 วิ @ 8.0 / เดิน 45 วิ)' },
+            ],
+            badges: ['10–12 นาที', '7.0–7.2 km/h', 'HR 152–160 (Z3)', 'ชัน 0.5%'],
+            mainBullets: [
+              'Light Steady Tempo 10–12 น. (Pace 8\'20"–8\'34") วิ่งพอให้ขากระชับ ไม่เค้นสุด',
+            ],
+            tip: 'งด Lower 2 เย็นวันอาทิตย์ แล้วพักสนิทวันจันทร์เต็มวันก่อนวัด InBody เช้าอังคาร',
+            cd: [
+              { label: 'บนลู่', text: 'จ็อกเบา 3–5 น. → เดินผ่อน 4 น.' },
+              { label: 'นอกลู่', text: 'Static Stretching ครบ 5 ท่า (5 น.)' },
+            ],
+          },
+        ],
+      },
+    };
+
+    // =========================================================================
+    // 3. STATE & PERSISTENCE
+    // =========================================================================
+    const state = {
+      page: 'overview',
+      overviewDay: getTodayMonIndex(),
+      metricsTab: 'inbody',
+      inbodyChartMode: 'smm_bfm', // 'smm_bfm' | 'pbf'
+      weeklyChartMode: 'both', // 'both' | 'weight' | 'rhr'
+      metricsModalMode: 'inbody',
+      programTab: 'weekly',
+      weightTab: 'split',
+      weightDay: 'push',
+      runTab: 'blueprints',
+      runCategory: 'easy',
+      runWeek: 'w2',
+      nutritionTab: 'macros',
+      tracker: {},
+      inbodyRecords: [...DEFAULT_INBODY],
+      weeklyRecords: [...DEFAULT_WEEKLY],
+      runChecks: {},
+      inbodyChecklist: {},
+    };
+
+    let activeChartInstance = null;
+
+    function loadAllStorage() {
+      try {
+        const t = localStorage.getItem(KEYS.tracker);
+        if (t) state.tracker = JSON.parse(t) || {};
+
+        const ib = localStorage.getItem(KEYS.inbody);
+        if (ib) {
+          const parsed = JSON.parse(ib);
+          if (Array.isArray(parsed) && parsed.length > 0) state.inbodyRecords = parsed;
+        }
+
+        const wk = localStorage.getItem(KEYS.weekly);
+        if (wk) {
+          const parsed = JSON.parse(wk);
+          if (Array.isArray(parsed) && parsed.length > 0) state.weeklyRecords = parsed;
+        }
+
+        const rc = localStorage.getItem(KEYS.runChecks);
+        if (rc) state.runChecks = JSON.parse(rc) || {};
+
+        const ic = localStorage.getItem(KEYS.inbodyChecklist);
+        if (ic) state.inbodyChecklist = JSON.parse(ic) || {};
+      } catch (e) {
+        console.warn('Storage load error:', e);
+      }
+    }
+
+    function saveKey(keyName, data) {
+      try {
+        localStorage.setItem(KEYS[keyName], JSON.stringify(data));
+      } catch (e) {
+        console.warn('Storage save error:', e);
+      }
+    }
+
+    // Export / Import JSON Backup
+    function exportAllDataJSON() {
+      const payload = {
+        app: 'Hybrid Training & Fat Loss Dashboard',
+        exportedAt: new Date().toISOString(),
+        data: {
+          tracker: state.tracker,
+          inbodyRecords: state.inbodyRecords,
+          weeklyRecords: state.weeklyRecords,
+          runChecks: state.runChecks,
+          inbodyChecklist: state.inbodyChecklist,
+        },
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const dStr = new Date().toISOString().slice(0, 10);
+      a.href = url;
+      a.download = `hybrid_dashboard_backup_${dStr}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('ดาวน์โหลดไฟล์สำรอง JSON แล้ว');
+    }
+
+    function triggerImportJSON() {
+      const inp = document.getElementById('import-json-input');
+      if (inp) {
+        inp.value = '';
+        inp.click();
+      }
+    }
+
+    function handleImportJSONFile(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          const d = parsed.data || parsed;
+          if (d.tracker && typeof d.tracker === 'object') {
+            state.tracker = d.tracker;
+            saveKey('tracker', state.tracker);
+          }
+          if (Array.isArray(d.inbodyRecords) && d.inbodyRecords.length > 0) {
+            state.inbodyRecords = d.inbodyRecords;
+            saveKey('inbody', state.inbodyRecords);
+          }
+          if (Array.isArray(d.weeklyRecords) && d.weeklyRecords.length > 0) {
+            state.weeklyRecords = d.weeklyRecords;
+            saveKey('weekly', state.weeklyRecords);
+          }
+          if (d.runChecks && typeof d.runChecks === 'object') {
+            state.runChecks = d.runChecks;
+            saveKey('runChecks', state.runChecks);
+          }
+          if (d.inbodyChecklist && typeof d.inbodyChecklist === 'object') {
+            state.inbodyChecklist = d.inbodyChecklist;
+            saveKey('inbodyChecklist', state.inbodyChecklist);
+          }
+          renderApp();
+          showToast('นำเข้าข้อมูลสำรอง JSON สำเร็จ');
+        } catch (err) {
+          showToast('ไฟล์ JSON ไม่ถูกต้อง');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    // =========================================================================
+    // 4. TOAST & CUSTOM CONFIRM MODAL
+    // =========================================================================
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      const txt = document.getElementById('toast-text');
+      if (!el || !txt) return;
+      txt.textContent = msg;
+      el.classList.remove('hidden');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 2300);
+    }
+
+    let confirmCallback = null;
+    function openConfirmModal(title, desc, onConfirm) {
+      confirmCallback = onConfirm;
+      document.getElementById('confirm-modal-title').textContent = title;
+      document.getElementById('confirm-modal-desc').textContent = desc;
+      document.getElementById('confirm-modal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeConfirmModal() {
+      confirmCallback = null;
+      document.getElementById('confirm-modal').classList.add('hidden');
+    }
+
+    // =========================================================================
+    // 5. METRICS MODAL (INBODY + WEEKLY CHECK-IN)
+    // =========================================================================
+    function openMetricsModal(defaultMode = 'inbody') {
+      state.metricsModalMode = defaultMode;
+      document.getElementById('metrics-modal').classList.remove('hidden');
+      renderMetricsModalBody();
+      lucide.createIcons();
+    }
+
+    function closeMetricsModal() {
+      document.getElementById('metrics-modal').classList.add('hidden');
+    }
+
+    function switchMetricsModalMode(mode) {
+      state.metricsModalMode = mode;
+      renderMetricsModalBody();
+      lucide.createIcons();
+    }
+
+    function renderMetricsModalBody() {
+      const tabIb = document.getElementById('modal-tab-inbody');
+      const tabWk = document.getElementById('modal-tab-weekly');
+      const body = document.getElementById('metrics-modal-body');
+
+      if (state.metricsModalMode === 'inbody') {
+        tabIb.className = 'py-2 text-xs font-semibold rounded-lg bg-white text-indigo-700 shadow-xs';
+        tabWk.className = 'py-2 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-900';
+
+        const todayStr = new Date().toISOString().slice(0, 10) + ' 09:00';
+        body.innerHTML = `
+          <form id="inbody-form" onsubmit="submitInBodyForm(event)" class="space-y-4">
+            <div>
+              <div class="text-xs font-bold text-indigo-700 mb-2">1. ค่าหลัก (กรอกทุกครั้ง)</div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div class="sm:col-span-2">
+                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">วันที่ / เวลาวัด</label>
+                  <input name="dateLabel" type="text" required value="${todayStr}" placeholder="เช่น 2026-12-30 09:00" class="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Weight (kg) *</label>
+                  <input name="weight" type="number" step="0.1" required placeholder="70.5" class="w-full px-3 py-2 text-sm tabular-nums bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">SMM มวลกล้ามเนื้อ (kg) *</label>
+                  <input name="smm" type="number" step="0.1" required placeholder="32.6" class="w-full px-3 py-2 text-sm tabular-nums bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">BFM มวลไขมัน (kg) *</label>
+                  <input name="bfm" type="number" step="0.1" required placeholder="12.8" class="w-full px-3 py-2 text-sm tabular-nums bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">PBF % ไขมัน (%) *</label>
+                  <input name="pbf" type="number" step="0.1" required placeholder="18.1" class="w-full px-3 py-2 text-sm tabular-nums bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500" />
+                </div>
+              </div>
+            </div>
+
+            <div class="pt-3 border-t border-slate-200">
+              <div class="text-xs font-bold text-slate-600 mb-2">2. ค่าละเอียด InBody 270 (กรอกเพิ่มได้)</div>
+              <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                <div>
+                  <label class="block text-[11px] font-medium text-slate-500 mb-1">TBW น้ำ (L)</label>
+                  <input name="tbw" type="number" step="0.1" placeholder="42.2" class="w-full px-2.5 py-1.5 text-xs tabular-nums bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:border-indigo-500" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-medium text-slate-500 mb-1">FFM (kg)</label>
+                  <input name="ffm" type="number" step="0.1" placeholder="57.7" class="w-full px-2.5 py-1.5 text-xs tabular-nums bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:border-indigo-500" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-medium text-slate-500 mb-1">BMR (kcal)</label>
+                  <input name="bmr" type="number" step="1" placeholder="1615" class="w-full px-2.5 py-1.5 text-xs tabular-nums bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:border-indigo-500" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-medium text-slate-500 mb-1">Visceral Fat Lv.</label>
+                  <input name="vf" type="number" step="1" placeholder="4" class="w-full px-2.5 py-1.5 text-xs tabular-nums bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:border-indigo-500" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-medium text-slate-500 mb-1">Imp ขาขวา (Ω)</label>
+                  <input name="impR" type="number" step="0.1" placeholder="225.0" class="w-full px-2.5 py-1.5 text-xs tabular-nums bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:border-indigo-500" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-medium text-slate-500 mb-1">Imp ขาซ้าย (Ω)</label>
+                  <input name="impL" type="number" step="0.1" placeholder="230.0" class="w-full px-2.5 py-1.5 text-xs tabular-nums bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:border-indigo-500" />
+                </div>
+                <div class="col-span-2 sm:col-span-3">
+                  <label class="block text-[11px] font-medium text-slate-500 mb-1">หมายเหตุ</label>
+                  <input name="note" type="text" placeholder="เช่น วัดเช้าอังคารหลังพักวันจันทร์เต็มวัน" class="w-full px-2.5 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:border-indigo-500" />
+                </div>
+              </div>
+            </div>
+
+            <div class="pt-2 flex items-center justify-end gap-2">
+              <button type="button" onclick="closeMetricsModal()" class="px-4 py-2 text-xs font-semibold rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50">ยกเลิก</button>
+              <button type="submit" class="px-4 py-2 text-xs font-semibold rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 shadow-xs">บันทึกผล InBody</button>
+            </div>
+          </form>
+        `;
+      } else {
+        tabWk.className = 'py-2 text-xs font-semibold rounded-lg bg-white text-emerald-700 shadow-xs';
+        tabIb.className = 'py-2 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-900';
+
+        const nextWkNum = state.weeklyRecords.length;
+        body.innerHTML = `
+          <form id="weekly-form" onsubmit="submitWeeklyForm(event)" class="space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div class="sm:col-span-2">
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">สัปดาห์ / วันที่ *</label>
+                <input name="label" type="text" required value="Week ${nextWkNum}" placeholder="เช่น Week 1 (8 ธ.ค.)" class="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">น้ำหนักเฉลี่ย 7 วัน (kg) *</label>
+                <input name="weight" type="number" step="0.1" required placeholder="71.7" class="w-full px-3 py-2 text-sm tabular-nums bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">RHR เฉลี่ย (bpm) *</label>
+                <input name="rhr" type="number" step="1" required placeholder="62" class="w-full px-3 py-2 text-sm tabular-nums bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">การนอนเฉลี่ย (ชม.) *</label>
+                <input name="sleep" type="number" step="0.1" required placeholder="7.6" class="w-full px-3 py-2 text-sm tabular-nums bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">รอบเอว (ซม. — ไม่บังคับ)</label>
+                <input name="waist" type="number" step="0.1" placeholder="82.5" class="w-full px-3 py-2 text-sm tabular-nums bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500" />
+              </div>
+              <div class="sm:col-span-2">
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">หมายเหตุ</label>
+                <input name="note" type="text" placeholder="เช่น แรงเวทปกติ วิ่ง Z2 นิ่งดี" class="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500" />
+              </div>
+            </div>
+
+            <div class="pt-2 flex items-center justify-end gap-2">
+              <button type="button" onclick="closeMetricsModal()" class="px-4 py-2 text-xs font-semibold rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50">ยกเลิก</button>
+              <button type="submit" class="px-4 py-2 text-xs font-semibold rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 shadow-xs">บันทึก Weekly Check-in</button>
+            </div>
+          </form>
+        `;
+      }
+    }
+
+    function submitInBodyForm(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const numOrNull = (k) => {
+        const v = String(fd.get(k) || '').trim();
+        return v === '' ? null : Number(v);
+      };
+      const dateLabel = String(fd.get('dateLabel') || '').trim();
+      const rec = {
+        id: 'ib_' + Date.now(),
+        isSeed: false,
+        dateLabel,
+        shortLabel: dateLabel.split(' ')[0],
+        weight: Number(fd.get('weight')),
+        smm: Number(fd.get('smm')),
+        bfm: Number(fd.get('bfm')),
+        pbf: Number(fd.get('pbf')),
+        tbw: numOrNull('tbw'),
+        ffm: numOrNull('ffm'),
+        bmr: numOrNull('bmr'),
+        vf: numOrNull('vf'),
+        impR: numOrNull('impR'),
+        impL: numOrNull('impL'),
+        note: String(fd.get('note') || '').trim(),
+      };
+      state.inbodyRecords.push(rec);
+      saveKey('inbody', state.inbodyRecords);
+      state.metricsTab = 'inbody';
+      closeMetricsModal();
+      renderApp();
+      showToast('บันทึกผล InBody รอบใหม่แล้ว');
+    }
+
+    function submitWeeklyForm(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const waistRaw = String(fd.get('waist') || '').trim();
+      const rec = {
+        id: 'wk_' + Date.now(),
+        isSeed: false,
+        label: String(fd.get('label') || '').trim(),
+        weight: Number(fd.get('weight')),
+        rhr: Number(fd.get('rhr')),
+        sleep: Number(fd.get('sleep')),
+        waist: waistRaw === '' ? null : Number(waistRaw),
+        note: String(fd.get('note') || '').trim(),
+      };
+      state.weeklyRecords.push(rec);
+      saveKey('weekly', state.weeklyRecords);
+      state.metricsTab = 'weekly';
+      closeMetricsModal();
+      renderApp();
+      showToast('บันทึก Weekly Check-in แล้ว');
+    }
+
+    function deleteInBodyRecord(id) {
+      openConfirmModal('ลบรายการ InBody นี้?', 'ข้อมูลรอบนี้จะถูกลบออกจากตารางและกราฟทันที', () => {
+        state.inbodyRecords = state.inbodyRecords.filter((r) => r.id !== id);
+        saveKey('inbody', state.inbodyRecords);
+        closeConfirmModal();
+        renderApp();
+        showToast('ลบรายการ InBody แล้ว');
+      });
+    }
+
+    function deleteWeeklyRecord(id) {
+      openConfirmModal('ลบรายการ Weekly Check-in นี้?', 'ข้อมูลสัปดาห์นี้จะถูกลบออกจากตารางและกราฟทันที', () => {
+        state.weeklyRecords = state.weeklyRecords.filter((r) => r.id !== id);
+        saveKey('weekly', state.weeklyRecords);
+        closeConfirmModal();
+        renderApp();
+        showToast('ลบรายการ Weekly Check-in แล้ว');
+      });
+    }
+
+    // =========================================================================
+    // 6. CHART.JS RENDERERS (WITH CUSTOM HORIZONTAL TARGET LINE PLUGIN)
+    // =========================================================================
+    const horizontalLinesPlugin = {
+      id: 'horizontalLines',
+      afterDatasetsDraw(chart, args, pluginOptions) {
+        if (!pluginOptions || !Array.isArray(pluginOptions.lines)) return;
+        const { ctx, chartArea: { left, right }, scales } = chart;
+        pluginOptions.lines.forEach((line) => {
+          const yScale = scales[line.yAxisID || 'y'];
+          if (!yScale) return;
+          const yPos = yScale.getPixelForValue(line.value);
+          if (yPos < chart.chartArea.top || yPos > chart.chartArea.bottom) return;
+
+          ctx.save();
+          ctx.beginPath();
+          ctx.setLineDash(line.dash || [5, 4]);
+          ctx.lineWidth = 1.5;
+          ctx.strokeStyle = line.color || '#94A3B8';
+          ctx.moveTo(left, yPos);
+          ctx.lineTo(right, yPos);
+          ctx.stroke();
+
+          if (line.label) {
+            ctx.font = '600 10px "IBM Plex Sans Thai", Inter, sans-serif';
+            ctx.fillStyle = line.color || '#475569';
+            ctx.textAlign = 'right';
+            ctx.fillText(line.label, right - 4, yPos - 4);
+          }
+          ctx.restore();
+        });
+      },
+    };
+
+    function destroyActiveChart() {
+      if (activeChartInstance) {
+        activeChartInstance.destroy();
+        activeChartInstance = null;
+      }
+    }
+
+    function mountMetricsChart() {
+      destroyActiveChart();
+      if (typeof Chart === 'undefined') return;
+
+      if (state.page === 'metrics' && state.metricsTab === 'inbody') {
+        const canvas = document.getElementById('inbody-chart');
+        if (!canvas) return;
+        const labels = state.inbodyRecords.map((r) => r.shortLabel || r.dateLabel);
+
+        if (state.inbodyChartMode === 'smm_bfm') {
+          activeChartInstance = new Chart(canvas, {
+            type: 'line',
+            data: {
+              labels,
+              datasets: [
+                {
+                  label: 'SMM มวลกล้ามเนื้อ (kg)',
+                  data: state.inbodyRecords.map((r) => r.smm),
+                  borderColor: '#4F46E5',
+                  backgroundColor: 'rgba(79, 70, 229, 0.1)',
+                  borderWidth: 2.5,
+                  pointRadius: 4,
+                  pointBackgroundColor: '#4F46E5',
+                  tension: 0.25,
+                },
+                {
+                  label: 'BFM มวลไขมัน (kg)',
+                  data: state.inbodyRecords.map((r) => r.bfm),
+                  borderColor: '#EA580C',
+                  backgroundColor: 'rgba(234, 88, 12, 0.1)',
+                  borderWidth: 2.5,
+                  pointRadius: 4,
+                  pointBackgroundColor: '#EA580C',
+                  tension: 0.25,
+                },
+              ],
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              interaction: { mode: 'index', intersect: false },
+              plugins: {
+                legend: { position: 'top', labels: { usePointStyle: true, boxWidth: 8, font: { family: 'IBM Plex Sans Thai', size: 11 } } },
+              },
+              scales: {
+                y: { grid: { color: '#F1F5F9' }, ticks: { font: { size: 11 } } },
+                x: { grid: { display: false }, ticks: { font: { size: 11 } } },
+              },
+            },
+          });
+        } else {
+          activeChartInstance = new Chart(canvas, {
+            type: 'line',
+            plugins: [horizontalLinesPlugin],
+            data: {
+              labels,
+              datasets: [
+                {
+                  label: '% ไขมัน (PBF %)',
+                  data: state.inbodyRecords.map((r) => r.pbf),
+                  borderColor: '#EA580C',
+                  backgroundColor: 'rgba(234, 88, 12, 0.12)',
+                  fill: true,
+                  borderWidth: 2.5,
+                  pointRadius: 4.5,
+                  pointBackgroundColor: '#EA580C',
+                  tension: 0.25,
+                },
+              ],
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: {
+                legend: { position: 'top', labels: { usePointStyle: true, boxWidth: 8, font: { family: 'IBM Plex Sans Thai', size: 11 } } },
+                horizontalLines: {
+                  lines: [
+                    { value: 18, color: '#059669', label: 'ด่าน 1 (18%)' },
+                    { value: 15, color: '#4F46E5', label: 'ด่าน 2 (15%)' },
+                  ],
+                },
+              },
+              scales: {
+                y: { suggestedMin: 13, suggestedMax: 23, grid: { color: '#F1F5F9' }, ticks: { font: { size: 11 }, callback: (v) => v + '%' } },
+                x: { grid: { display: false }, ticks: { font: { size: 11 } } },
+              },
+            },
+          });
+        }
+      } else if (state.page === 'metrics' && state.metricsTab === 'weekly') {
+        const canvas = document.getElementById('weekly-chart');
+        if (!canvas) return;
+        const labels = state.weeklyRecords.map((r) => r.label);
+        const mode = state.weeklyChartMode;
+
+        const datasets = [];
+        const scales = { x: { grid: { display: false }, ticks: { font: { size: 11 } } } };
+        const hLines = [];
+
+        if (mode === 'both' || mode === 'weight') {
+          datasets.push({
+            label: 'น้ำหนักเฉลี่ย (kg)',
+            data: state.weeklyRecords.map((r) => r.weight),
+            borderColor: '#4F46E5',
+            backgroundColor: 'rgba(79, 70, 229, 0.1)',
+            borderWidth: 2.5,
+            pointRadius: 4,
+            pointBackgroundColor: '#4F46E5',
+            tension: 0.25,
+            yAxisID: 'y',
+          });
+          scales.y = {
+            position: 'left',
+            grid: { color: '#F1F5F9' },
+            ticks: { font: { size: 11 }, callback: (v) => v + ' kg' },
+          };
+        }
+
+        if (mode === 'both' || mode === 'rhr') {
+          const axisId = mode === 'both' ? 'y1' : 'y';
+          datasets.push({
+            label: 'RHR เฉลี่ย (bpm)',
+            data: state.weeklyRecords.map((r) => r.rhr),
+            borderColor: '#E11D48',
+            backgroundColor: 'rgba(225, 29, 72, 0.08)',
+            borderWidth: 2.5,
+            pointRadius: 4,
+            pointBackgroundColor: '#E11D48',
+            tension: 0.25,
+            yAxisID: axisId,
+          });
+          scales[axisId] = {
+            position: mode === 'both' ? 'right' : 'left',
+            suggestedMin: 56,
+            suggestedMax: 72,
+            grid: { drawOnChartArea: mode !== 'both', color: '#F1F5F9' },
+            ticks: { font: { size: 11 }, callback: (v) => v + ' bpm' },
+          };
+          hLines.push(
+            { value: 67, yAxisID: axisId, color: '#E11D48', label: 'Red Flag (67)' },
+            { value: 62, yAxisID: axisId, color: '#059669', label: 'ฐาน (62)', dash: [3, 3] }
+          );
+        }
+
+        activeChartInstance = new Chart(canvas, {
+          type: 'line',
+          plugins: [horizontalLinesPlugin],
+          data: { labels, datasets },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            plugins: {
+              legend: { position: 'top', labels: { usePointStyle: true, boxWidth: 8, font: { family: 'IBM Plex Sans Thai', size: 11 } } },
+              horizontalLines: { lines: hLines },
+            },
+            scales,
+          },
+        });
+      }
+    }
+
+    // =========================================================================
+    // 7. HELPERS (WEIGHT TRACKER, RUN CHECKBOXES, NAVIGATION)
+    // =========================================================================
+    function getStatusBadgeHTML(exId, maxRep) {
+      const entry = state.tracker[exId] || { w: '', s1: '', s2: '' };
+      const wVal = String(entry.w ?? '').trim();
+      const s1Str = String(entry.s1 ?? '').trim();
+      const s2Str = String(entry.s2 ?? '').trim();
+      const s1 = s1Str !== '' ? Number(s1Str) : NaN;
+      const s2 = s2Str !== '' ? Number(s2Str) : NaN;
+
+      if (!isNaN(s1) && !isNaN(s2) && s1 >= maxRep && s2 >= maxRep) {
+        return `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-600 text-white whitespace-nowrap shadow-xs">▲ เพิ่มน้ำหนัก</span>`;
+      }
+      if (wVal !== '' || s1Str !== '' || s2Str !== '') {
+        return `<span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-medium bg-indigo-50 text-indigo-700 border border-indigo-200 whitespace-nowrap tabular-nums">เป้า ${maxRep} ครั้ง</span>`;
+      }
+      return `<span class="text-xs font-medium text-slate-400">-</span>`;
+    }
+
+    function handleTrackerInput(exId, maxRep, field, value) {
+      if (!state.tracker[exId]) state.tracker[exId] = { w: '', s1: '', s2: '' };
+      state.tracker[exId][field] = value;
+      saveKey('tracker', state.tracker);
+
+      const badgeHTML = getStatusBadgeHTML(exId, maxRep);
+      document.querySelectorAll(`[data-dp-status="${exId}"]`).forEach((el) => (el.innerHTML = badgeHTML));
+      document.querySelectorAll(`[data-dp-input="${exId}:${field}"]`).forEach((inp) => {
+        if (inp !== document.activeElement) inp.value = value;
+      });
+    }
+
+    function clearWeightDay(dayId) {
+      const d = WEIGHT_DAYS[dayId];
+      if (!d) return;
+      openConfirmModal(`ล้างค่าบันทึกของ ${d.title}?`, 'ตัวเลขน้ำหนักและจำนวนครั้ง Set 1 / Set 2 ของวันฝึกนี้จะถูกลบออกทั้งหมด', () => {
+        d.exercises.forEach((ex) => delete state.tracker[ex.id]);
+        saveKey('tracker', state.tracker);
+        closeConfirmModal();
+        renderApp();
+        showToast(`ล้างค่าบันทึกของ ${d.pill} แล้ว`);
+      });
+    }
+
+    function toggleRunSessionDone(sessionId) {
+      state.runChecks[sessionId] = !state.runChecks[sessionId];
+      saveKey('runChecks', state.runChecks);
+      renderApp();
+    }
+
+    function toggleInBodyCheck(chkId) {
+      state.inbodyChecklist[chkId] = !state.inbodyChecklist[chkId];
+      saveKey('inbodyChecklist', state.inbodyChecklist);
+      renderApp();
+    }
+
+    function navigate(page, tab = null, sub = null) {
+      state.page = page;
+      if (page === 'metrics' && tab) state.metricsTab = tab;
+      if (page === 'program' && tab) state.programTab = tab;
+      if (page === 'weight') {
+        if (tab) state.weightTab = tab;
+        if (sub) state.weightDay = sub;
+      }
+      if (page === 'running') {
+        if (tab) state.runTab = tab;
+        if (tab === 'blueprints' && sub) state.runCategory = sub;
+        if (tab === 'plan' && sub) state.runWeek = sub;
+      }
+      if (page === 'nutrition' && tab) state.nutritionTab = tab;
+      renderApp();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function formatThaiToday() {
+      try {
+        return new Intl.DateTimeFormat('th-TH', { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' }).format(new Date());
+      } catch (e) {
+        return 'Hybrid Training Hub';
+      }
+    }
+
+    function renderBadges(badges) {
+      if (!badges || badges.length === 0) return '';
+      return badges
+        .map((b) => {
+          const cls = BADGE_STYLES[b] || 'bg-slate-100 text-slate-700 border-slate-200';
+          return `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold border ${cls} leading-tight">${b}</span>`;
+        })
+        .join('');
+    }
+
+    function renderUnderlineTabs(tabs, activeId, fnName) {
+      return `
+        <div class="border-b border-slate-200 mb-5 overflow-x-auto no-scrollbar">
+          <div class="flex items-center gap-5 min-w-max">
+            ${tabs
+              .map((t) => {
+                const isAct = t.id === activeId;
+                return `
+                  <button
+                    type="button"
+                    onclick="${fnName}('${t.id}')"
+                    class="pb-3 text-sm font-semibold border-b-2 transition-colors whitespace-nowrap ${
+                      isAct ? t.activeBorder : 'border-transparent text-slate-500 hover:text-slate-800 hover:border-slate-300'
+                    }"
+                  >
+                    ${t.label}
+                  </button>
+                `;
+              })
+              .join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    // Reusable Vertical 3-Step Stacked Card (Type B) for Running
+    function renderRunStackedCard(item, options = {}) {
+      const { showCheckbox = false, isDone = false, onToggle = '', headerRight = '' } = options;
+
+      return `
+        <div class="bg-white border ${isDone ? 'border-emerald-300 bg-emerald-50/10' : 'border-slate-200'} rounded-xl shadow-xs overflow-hidden transition">
+          <!-- Card Header -->
+          <div class="px-4 py-3.5 border-b border-slate-200 flex items-start justify-between gap-3">
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-2">
+                <h4 class="text-sm font-bold ${isDone ? 'line-through text-slate-400' : 'text-slate-900'} leading-snug">${item.header || item.name}</h4>
+                ${item.phase ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold border ${item.phase.includes('1') ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-100 text-slate-600 border-slate-200'}">${item.phase}</span>` : ''}
+              </div>
+              ${item.sub ? `<p class="text-xs text-slate-500 mt-0.5">${item.sub}</p>` : ''}
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              ${headerRight}
+              ${
+                showCheckbox
+                  ? `<button
+                      type="button"
+                      onclick="${onToggle}"
+                      class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition ${
+                        isDone
+                          ? 'bg-emerald-600 text-white border-emerald-600'
+                          : 'bg-white text-slate-600 border-slate-200 hover:border-emerald-400 hover:text-emerald-700'
+                      }"
+                    >
+                      <i data-lucide="${isDone ? 'check-circle-2' : 'circle'}" class="w-3.5 h-3.5"></i>
+                      <span>${isDone ? 'จบแล้ว' : 'จบเซสชัน'}</span>
+                    </button>`
+                  : ''
+              }
+            </div>
+          </div>
+
+          <!-- Vertical 3-Step Stacked Body -->
+          <div class="p-3.5 sm:p-4 space-y-2.5">
+            <!-- Step 1: Warm-up -->
+            <div class="rounded-lg bg-[#F0F9FF] border border-sky-100 border-l-4 border-l-[#0EA5E9] p-3">
+              <div class="text-[11px] font-bold text-sky-800 uppercase tracking-wide mb-1.5">1. Warm-up</div>
+              <ul class="space-y-1 text-xs text-slate-700 leading-relaxed">
+                ${item.wu.map((w) => `<li><strong class="text-slate-900">• ${w.label}:</strong> ${w.text}</li>`).join('')}
+              </ul>
+            </div>
+
+            <!-- Step 2: Main Session (Highlighted) -->
+            <div class="rounded-lg bg-[#FFF7ED] border border-orange-200/80 border-l-4 border-l-[#F97316] p-3.5">
+              <div class="text-[11px] font-bold text-orange-800 uppercase tracking-wide mb-2">2. Main Session</div>
+              <!-- Metric Badges Row -->
+              <div class="flex flex-wrap gap-1.5 mb-2.5 tabular-nums">
+                ${item.badges
+                  .map(
+                    (b) => `<span class="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-bold bg-white text-orange-800 border border-orange-200 shadow-xs">${b}</span>`
+                  )
+                  .join('')}
+              </div>
+              <ul class="space-y-1 text-xs sm:text-[13px] text-slate-800 leading-relaxed">
+                ${item.mainBullets.map((b) => `<li class="flex items-start gap-1.5"><span class="text-orange-500 font-bold">•</span><span>${b}</span></li>`).join('')}
+              </ul>
+              ${
+                item.tip
+                  ? `<div class="mt-2 pt-2 border-t border-orange-200/60 text-xs text-amber-900 leading-relaxed">💡 <strong>สำรอง/หมายเหตุ:</strong> ${item.tip}</div>`
+                  : ''
+              }
+            </div>
+
+            <!-- Step 3: Cool-down -->
+            <div class="rounded-lg bg-[#ECFDF5] border border-emerald-100 border-l-4 border-l-[#10B981] p-3">
+              <div class="text-[11px] font-bold text-emerald-800 uppercase tracking-wide mb-1.5">3. Cool-down</div>
+              <ul class="space-y-1 text-xs text-slate-700 leading-relaxed">
+                ${item.cd.map((c) => `<li><strong class="text-slate-900">• ${c.label}:</strong> ${c.text}</li>`).join('')}
+              </ul>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderNavMenus() {
+      const desktopNav = document.getElementById('desktop-nav');
+      const mobileNav = document.getElementById('mobile-nav');
+      const mobileTitle = document.getElementById('mobile-header-title');
+
+      const activeItem = NAV_ITEMS.find((n) => n.id === state.page) || NAV_ITEMS[0];
+      if (mobileTitle) mobileTitle.textContent = activeItem.label;
+
+      const activeMap = {
+        slate: 'bg-slate-100 text-slate-900',
+        indigo: 'bg-indigo-50 text-indigo-700',
+        orange: 'bg-orange-50 text-orange-700',
+        emerald: 'bg-emerald-50 text-emerald-700',
+      };
+
+      if (desktopNav) {
+        desktopNav.innerHTML = NAV_ITEMS.map((item) => {
+          const isAct = item.id === state.page;
+          return `
+            <button type="button" onclick="navigate('${item.id}')" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors ${isAct ? activeMap[item.color] + ' font-semibold' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'}">
+              <i data-lucide="${item.icon}" class="w-[18px] h-[18px] shrink-0"></i>
+              <span class="truncate">${item.label}</span>
+            </button>
+          `;
+        }).join('');
+      }
+
+      if (mobileNav) {
+        mobileNav.innerHTML = NAV_ITEMS.map((item) => {
+          const isAct = item.id === state.page;
+          return `
+            <button type="button" onclick="navigate('${item.id}')" class="flex flex-col items-center justify-center py-1.5 px-1 rounded-xl transition-colors ${isAct ? activeMap[item.color] + ' font-semibold' : 'text-slate-500 hover:text-slate-800'}">
+              <i data-lucide="${item.icon}" class="w-4 h-4 mb-0.5"></i>
+              <span class="text-[10px] leading-tight truncate max-w-full">${item.shortLabel}</span>
+            </button>
+          `;
+        }).join('');
+      }
+    }
+
+    // =========================================================================
+    // 8. PAGE 1: OVERVIEW (Static Milestone Bar + Today's Mission)
+    // =========================================================================
+    function renderOverviewPage() {
+      const selectedDay = WEEKLY_SCHEDULE[state.overviewDay] || WEEKLY_SCHEDULE[0];
+      const todayIdx = getTodayMonIndex();
+
+      const tagChip = (tag) => {
+        if (tag === 'weight') return `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">เวท LVHI</span>`;
+        if (tag === 'run') return `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-orange-50 text-orange-700 border border-orange-200">วิ่ง</span>`;
+        if (tag === 'optional') return `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200">Optional</span>`;
+        return `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-600 border border-slate-200">พักฟื้น</span>`;
+      };
+
+      const actionBtn = (act) => {
+        if (!act) return '';
+        const btnCls = act.page === 'weight' ? 'bg-indigo-600 hover:bg-indigo-700 text-white' : 'bg-orange-600 hover:bg-orange-700 text-white';
+        return `
+          <button type="button" onclick="navigate('${act.page}', '${act.tab}', '${act.sub}')" class="mt-3 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition shadow-xs ${btnCls}">
+            <span>${act.label}</span>
+            <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+          </button>
+        `;
+      };
+
+      return `
+        <div class="space-y-5 animate-fade">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <div>
+              <h2 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">ภาพรวมการฝึกวันนี้</h2>
+              <p class="text-xs sm:text-sm text-slate-500 mt-0.5">แผน Hybrid Fat Loss (LVHI 5 วัน + วิ่ง 3 วัน) • รักษากล้ามเนื้อ & เซฟข้อต่อ</p>
+            </div>
+            <div class="inline-flex items-center gap-2 self-start sm:self-auto px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-medium text-slate-700 shadow-xs">
+              <i data-lucide="calendar" class="w-3.5 h-3.5 text-indigo-600"></i>
+              <span>${formatThaiToday()}</span>
+            </div>
+          </div>
+
+          <!-- Static Milestone Progress Bar -->
+          <section class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 shadow-xs">
+            <div class="flex items-center justify-between gap-2 mb-3.5">
+              <div class="flex items-center gap-2">
+                <i data-lucide="target" class="w-4 h-4 text-emerald-600"></i>
+                <h3 class="text-sm font-bold text-slate-900">เส้นทางเป้าหมายลดไขมัน (Milestones)</h3>
+              </div>
+              <span class="text-xs font-medium text-slate-500 tabular-nums">กรอบรวม 3–4 เดือน</span>
+            </div>
+
+            <div class="h-2 bg-slate-100 rounded-full overflow-hidden mb-4">
+              <div class="h-full bg-gradient-to-r from-indigo-600 via-emerald-500 to-emerald-400 rounded-full" style="width: 14%"></div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <div class="rounded-xl p-3.5 bg-slate-50 border border-slate-200">
+                <div class="flex items-center justify-between mb-1">
+                  <span class="text-xs font-bold text-slate-700">เป้าฐาน (พ.ย. 2026)</span>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">เริ่มต้น</span>
+                </div>
+                <div class="text-lg font-bold text-slate-900 tabular-nums">72.2 kg <span class="text-xs font-semibold text-slate-500">• ~20% BF</span></div>
+                <p class="text-[11px] text-slate-600 mt-0.5 tabular-nums">SMM 32.3–32.8 kg • PBF 19.8–21.1%</p>
+              </div>
+
+              <div class="rounded-xl p-3.5 bg-emerald-50/50 border border-emerald-200">
+                <div class="flex items-center justify-between mb-1">
+                  <span class="text-xs font-bold text-emerald-800">ด่านที่ 1 (4–5 สัปดาห์)</span>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-white text-emerald-700 border border-emerald-200">Cut รอบ 1</span>
+                </div>
+                <div class="text-lg font-bold text-slate-900 tabular-nums">~70.0–70.5 kg <span class="text-xs font-semibold text-emerald-700">• 18% BF</span></div>
+                <p class="text-[11px] text-slate-600 mt-0.5">จบด่านเข้า <strong>Diet Break 1 สัปดาห์</strong></p>
+              </div>
+
+              <div class="rounded-xl p-3.5 bg-white border border-slate-200">
+                <div class="flex items-center justify-between mb-1">
+                  <span class="text-xs font-bold text-slate-700">ด่านที่ 2 (3–4 เดือน)</span>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-700">เป้าหมายหลัก</span>
+                </div>
+                <div class="text-lg font-bold text-slate-900 tabular-nums">~67.5–68.0 kg <span class="text-xs font-semibold text-indigo-600">• 15% BF</span></div>
+                <p class="text-[11px] text-slate-600 mt-0.5">ลดไขมันรวม ~4.5–5.0 kg • ปลดล็อก 4x4</p>
+              </div>
+            </div>
+          </section>
+
+          <!-- Today's Mission Card -->
+          <section class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 shadow-xs">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+              <div class="flex items-center gap-2">
+                <i data-lucide="compass" class="w-4 h-4 text-indigo-600"></i>
+                <h3 class="text-sm font-bold text-slate-900">
+                  ภารกิจประจำวัน: วัน${selectedDay.name}
+                  ${state.overviewDay === todayIdx ? '<span class="ml-1.5 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">วันนี้</span>' : ''}
+                </h3>
+              </div>
+              <div class="flex items-center gap-1 overflow-x-auto no-scrollbar">
+                ${WEEKLY_SCHEDULE.map((d) => {
+                  const isSel = d.dayIndex === state.overviewDay;
+                  const isToday = d.dayIndex === todayIdx;
+                  return `
+                    <button type="button" onclick="state.overviewDay = ${d.dayIndex}; renderApp();" class="relative px-2.5 py-1.5 rounded-lg text-xs font-semibold transition ${isSel ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">
+                      ${d.short}
+                      ${isToday && !isSel ? '<span class="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-indigo-600"></span>' : ''}
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+              <div class="rounded-xl p-4 border ${selectedDay.morning.tag === 'weight' ? 'bg-indigo-50/40 border-indigo-200' : selectedDay.morning.tag === 'run' ? 'bg-orange-50/40 border-orange-200' : 'bg-slate-50 border-slate-200'}">
+                <div class="flex items-center justify-between gap-2 mb-1.5">
+                  <span class="text-xs font-semibold text-slate-500 flex items-center gap-1.5"><i data-lucide="sun" class="w-3.5 h-3.5 text-amber-500"></i> เช้า (หลัก)</span>
+                  ${tagChip(selectedDay.morning.tag)}
+                </div>
+                <div class="text-base font-bold text-slate-900">${selectedDay.morning.title}</div>
+                <p class="text-xs text-slate-600 mt-1">${selectedDay.morning.detail}</p>
+                ${actionBtn(selectedDay.morning.action)}
+              </div>
+
+              <div class="rounded-xl p-4 border ${selectedDay.evening.tag === 'weight' ? 'bg-indigo-50/40 border-indigo-200' : selectedDay.evening.tag === 'run' ? 'bg-orange-50/40 border-orange-200' : selectedDay.evening.tag === 'optional' ? 'bg-amber-50/40 border-amber-200' : 'bg-slate-50 border-slate-200'}">
+                <div class="flex items-center justify-between gap-2 mb-1.5">
+                  <span class="text-xs font-semibold text-slate-500 flex items-center gap-1.5"><i data-lucide="moon" class="w-3.5 h-3.5 text-indigo-400"></i> เย็น (เสริม / แยกเซสชัน)</span>
+                  ${tagChip(selectedDay.evening.tag)}
+                </div>
+                <div class="text-base font-bold text-slate-900">${selectedDay.evening.title}</div>
+                <p class="text-xs text-slate-600 mt-1">${selectedDay.evening.detail}</p>
+                ${actionBtn(selectedDay.evening.action)}
+              </div>
+            </div>
+
+            <div class="mt-3 pt-3 border-t border-slate-100 flex items-start gap-2 text-xs text-slate-600">
+              <i data-lucide="info" class="w-3.5 h-3.5 text-slate-400 mt-0.5 shrink-0"></i>
+              <span><strong class="text-slate-700">จังหวะฟื้นตัว:</strong> ${selectedDay.reason}</span>
+            </div>
+          </section>
+
+          <!-- Daily Targets Cards -->
+          <section class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <div class="bg-white border border-slate-200 rounded-xl p-3.5 shadow-xs">
+              <div class="text-[11px] font-semibold text-slate-500">พลังงานเป้าหมาย</div>
+              <div class="text-base sm:text-lg font-bold text-slate-900 mt-1 tabular-nums">1,950–2,000</div>
+              <div class="text-[11px] text-emerald-700 font-medium mt-0.5">kcal/วัน (Deficit)</div>
+            </div>
+            <div class="bg-white border border-slate-200 rounded-xl p-3.5 shadow-xs">
+              <div class="text-[11px] font-semibold text-slate-500">โปรตีนรายวัน</div>
+              <div class="text-base sm:text-lg font-bold text-emerald-700 mt-1 tabular-nums">160–170 g</div>
+              <div class="text-[11px] text-rose-600 font-medium mt-0.5">ห้ามต่ำกว่า 160 g</div>
+            </div>
+            <div class="bg-white border border-slate-200 rounded-xl p-3.5 shadow-xs">
+              <div class="text-[11px] font-semibold text-slate-500">ไขมัน / คาร์บ</div>
+              <div class="text-base sm:text-lg font-bold text-slate-900 mt-1 tabular-nums">F 50 / C ~215 g</div>
+              <div class="text-[11px] text-slate-500 mt-0.5">กรอบ Fat 48–55 g</div>
+            </div>
+            <div class="bg-white border border-slate-200 rounded-xl p-3.5 shadow-xs">
+              <div class="text-[11px] font-semibold text-slate-500">การนอนเป้าหมาย</div>
+              <div class="text-base sm:text-lg font-bold text-slate-900 mt-1 tabular-nums">7–8 ชม.</div>
+              <div class="text-[11px] text-slate-500 mt-0.5 tabular-nums">23:15–07:30 น.</div>
+            </div>
+          </section>
+
+          <!-- Recovery Baseline & Joint Safety Banner -->
+          <section class="bg-rose-50 border border-rose-200 rounded-xl p-4 space-y-2">
+            <div class="flex flex-wrap items-center gap-2 text-xs tabular-nums">
+              <span class="px-2 py-0.5 rounded-md bg-white border border-rose-200 font-bold text-slate-800">RHR ฐาน 62 bpm</span>
+              <span class="px-2 py-0.5 rounded-md bg-white border border-rose-200 font-bold text-slate-800">Max HR 191 bpm</span>
+              <span class="px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 font-bold text-emerald-800">Zone 2: 138–150 bpm</span>
+            </div>
+            <div class="text-xs text-rose-950 leading-relaxed">
+              <strong>🛡️ กฎเซฟเอ็นไบเซป/ข้อศอก:</strong> เว้นพักท่อนบน <strong>48 ชม. ทุกรอบ</strong> • ท่าไหล่/ไตรเซป <strong>12–15 reps ช้า 3 วิ</strong> • ตัด Overhead Tricep Ext & Bayesian Curl ออกถาวร • บังคับใช้ <strong>Straps</strong> ท่าดึงหลัก
+            </div>
+          </section>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 9. PAGE 2: METRICS & HEALTH (CHARTS + MODAL + INBODY GUIDE)
+    // =========================================================================
+    function renderMetricsPage() {
+      const tabs = [
+        { id: 'inbody', label: 'InBody & Body Comp', activeBorder: 'border-indigo-600 text-indigo-700' },
+        { id: 'weekly', label: 'Weekly Check-in & HR', activeBorder: 'border-indigo-600 text-indigo-700' },
+        { id: 'guide', label: 'มาตรฐาน & ไกด์วันวัด', activeBorder: 'border-emerald-600 text-emerald-700' },
+      ];
+
+      let content = '';
+
+      // TAB 1: InBody & Body Comp
+      if (state.metricsTab === 'inbody') {
+        const recs = state.inbodyRecords;
+        const latest = recs[recs.length - 1];
+        const prev = recs.length > 1 ? recs[recs.length - 2] : null;
+
+        const diffBadge = (curr, old, unit, goodIfDown = false) => {
+          if (old === null || old === undefined) return `<span class="text-[11px] text-slate-400">ฐาน</span>`;
+          const d = Number((curr - old).toFixed(1));
+          if (d === 0) return `<span class="px-1.5 py-0.5 rounded text-[11px] font-semibold bg-slate-100 text-slate-600">0.0 ${unit}</span>`;
+          const isGood = goodIfDown ? d < 0 : d > 0;
+          const cls = isGood ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700';
+          return `<span class="px-1.5 py-0.5 rounded text-[11px] font-semibold ${cls}">${d > 0 ? '+' : ''}${d.toFixed(1)} ${unit}</span>`;
+        };
+
+        content = `
+          <div class="space-y-5">
+            <!-- Latest vs Previous Summary Cards -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 tabular-nums">
+              <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
+                <div class="flex items-center justify-between gap-1">
+                  <span class="text-xs font-semibold text-slate-500">Weight</span>
+                  ${diffBadge(latest.weight, prev?.weight, 'kg', true)}
+                </div>
+                <div class="text-xl font-bold text-slate-900 mt-1.5">${latest.weight.toFixed(1)} <span class="text-xs font-medium text-slate-500">kg</span></div>
+                <div class="text-[10px] text-slate-400 mt-1 truncate">${latest.dateLabel}</div>
+              </div>
+              <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
+                <div class="flex items-center justify-between gap-1">
+                  <span class="text-xs font-semibold text-slate-500">SMM กล้ามเนื้อ</span>
+                  ${diffBadge(latest.smm, prev?.smm, 'kg', false)}
+                </div>
+                <div class="text-xl font-bold text-indigo-700 mt-1.5">${latest.smm.toFixed(1)} <span class="text-xs font-medium text-slate-500">kg</span></div>
+                <div class="text-[10px] text-slate-400 mt-1">รักษาไว้ให้คงที่</div>
+              </div>
+              <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
+                <div class="flex items-center justify-between gap-1">
+                  <span class="text-xs font-semibold text-slate-500">BFM ไขมัน</span>
+                  ${diffBadge(latest.bfm, prev?.bfm, 'kg', true)}
+                </div>
+                <div class="text-xl font-bold text-orange-600 mt-1.5">${latest.bfm.toFixed(1)} <span class="text-xs font-medium text-slate-500">kg</span></div>
+                <div class="text-[10px] text-slate-400 mt-1">เป้าลด ~4.5–5.0 kg</div>
+              </div>
+              <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
+                <div class="flex items-center justify-between gap-1">
+                  <span class="text-xs font-semibold text-slate-500">PBF % ไขมัน</span>
+                  ${diffBadge(latest.pbf, prev?.pbf, '%', true)}
+                </div>
+                <div class="text-xl font-bold text-slate-900 mt-1.5">${latest.pbf.toFixed(1)}<span class="text-xs font-medium text-slate-500">%</span></div>
+                <div class="text-[10px] text-emerald-700 font-medium mt-1">ด่าน 1: 18% • ด่าน 2: 15%</div>
+              </div>
+            </div>
+
+            <!-- Interactive Chart.js Card -->
+            <div class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 shadow-xs">
+              <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+                <div>
+                  <h3 class="text-sm font-bold text-slate-900">กราฟแนวโน้ม InBody 270</h3>
+                  <p class="text-xs text-slate-500">อัปเดตอัตโนมัติเมื่อบันทึกผลรอบใหม่</p>
+                </div>
+                <div class="inline-flex p-1 bg-slate-100 rounded-lg self-start sm:self-auto">
+                  <button type="button" onclick="state.inbodyChartMode = 'smm_bfm'; renderApp();" class="px-3 py-1.5 rounded-md text-xs font-semibold transition ${state.inbodyChartMode === 'smm_bfm' ? 'bg-white text-indigo-700 shadow-xs' : 'text-slate-600 hover:text-slate-900'}">
+                    SMM vs BFM (kg)
+                  </button>
+                  <button type="button" onclick="state.inbodyChartMode = 'pbf'; renderApp();" class="px-3 py-1.5 rounded-md text-xs font-semibold transition ${state.inbodyChartMode === 'pbf' ? 'bg-white text-orange-700 shadow-xs' : 'text-slate-600 hover:text-slate-900'}">
+                    % ไขมัน (PBF)
+                  </button>
+                </div>
+              </div>
+              <div class="relative h-60 sm:h-64 w-full">
+                <canvas id="inbody-chart"></canvas>
+              </div>
+            </div>
+
+            <!-- InBody History Table -->
+            <div class="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden">
+              <div class="px-4 sm:px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
+                <h3 class="text-sm font-bold text-slate-900">ตารางประวัติ InBody 270 (${recs.length} รอบ)</h3>
+                <span class="text-xs text-slate-500">ปัดซ้าย-ขวาดูค่าละเอียดได้</span>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse tabular-nums">
+                  <thead>
+                    <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600 whitespace-nowrap">
+                      <th class="py-3 px-3.5">วันที่ / เวลา</th>
+                      <th class="py-3 px-3">Weight</th>
+                      <th class="py-3 px-3">SMM</th>
+                      <th class="py-3 px-3">BFM</th>
+                      <th class="py-3 px-3">PBF</th>
+                      <th class="py-3 px-3">TBW</th>
+                      <th class="py-3 px-3">FFM / BMR</th>
+                      <th class="py-3 px-3">Imp ขา R/L</th>
+                      <th class="py-3 px-3">หมายเหตุ</th>
+                      <th class="py-3 px-2 text-center">ลบ</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100 text-xs sm:text-sm">
+                    ${recs
+                      .map((r, idx) => {
+                        const p = idx > 0 ? recs[idx - 1] : null;
+                        const pbfD = p ? (r.pbf - p.pbf).toFixed(1) : null;
+                        return `
+                          <tr class="hover:bg-slate-50/70">
+                            <td class="py-3 px-3.5 font-semibold text-slate-900 whitespace-nowrap">${r.dateLabel}</td>
+                            <td class="py-3 px-3 font-semibold text-slate-800 whitespace-nowrap">${r.weight.toFixed(1)}</td>
+                            <td class="py-3 px-3 font-semibold text-indigo-700 whitespace-nowrap">${r.smm.toFixed(1)}</td>
+                            <td class="py-3 px-3 font-semibold text-orange-600 whitespace-nowrap">${r.bfm.toFixed(1)}</td>
+                            <td class="py-3 px-3 whitespace-nowrap">
+                              <span class="font-bold text-slate-900">${r.pbf.toFixed(1)}%</span>
+                              ${pbfD !== null ? `<span class="ml-1 text-[10px] font-semibold ${Number(pbfD) <= 0 ? 'text-emerald-600' : 'text-rose-600'}">(${Number(pbfD) > 0 ? '+' : ''}${pbfD}%)</span>` : ''}
+                            </td>
+                            <td class="py-3 px-3 text-slate-600 whitespace-nowrap">${r.tbw != null ? r.tbw + ' L' : '-'}</td>
+                            <td class="py-3 px-3 text-slate-600 whitespace-nowrap text-xs">${r.ffm != null ? r.ffm : '-'} / ${r.bmr != null ? r.bmr : '-'}</td>
+                            <td class="py-3 px-3 text-slate-600 whitespace-nowrap text-xs">${r.impR != null ? `${r.impR} / ${r.impL ?? '-'}` : '-'}</td>
+                            <td class="py-3 px-3 text-xs text-slate-500 min-w-[160px]">${r.note || '-'}</td>
+                            <td class="py-3 px-2 text-center">
+                              ${
+                                r.isSeed
+                                  ? `<span class="text-[10px] text-slate-300">ฐาน</span>`
+                                  : `<button type="button" onclick="deleteInBodyRecord('${r.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition" title="ลบรายการ"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>`
+                              }
+                            </td>
+                          </tr>
+                        `;
+                      })
+                      .join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Technical Analysis Box (27 Nov) -->
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 sm:p-5 space-y-2.5">
+              <div class="flex items-center gap-2 text-sm font-bold text-slate-900">
+                <i data-lucide="microscope" class="w-4 h-4 text-indigo-600"></i>
+                <span>ข้อสรุปทางเทคนิค (รอบ 27 พ.ย. 2026)</span>
+              </div>
+              <p class="text-xs text-slate-700 leading-relaxed">
+                <strong>1. กล้ามเนื้อไม่ได้หายจริง:</strong> ค่า TBW ลดลง <strong>-0.7 L</strong> และไกลโคเจนในขาพร่องจากการวิ่งติดกัน 2 วันก่อนวัด (อังคาร 5K + พุธ 4K) ทำให้ Impedance ขาพุ่งขึ้น <strong>~26–30 Ω</strong> บวกกับเวลาวัดที่ต่างกัน (บ่าย vs เช้า)
+              </p>
+              <p class="text-xs text-slate-700 leading-relaxed">
+                <strong>2. สาเหตุที่ไขมันยังไม่ลงใน พ.ย.:</strong> TDEE เฉลี่ยจริงทั้งเดือนอยู่ที่ <strong>~2,100–2,200 kcal</strong> เมื่อกิน ~2,050 kcal จึงอยู่ในภาวะเสมอตัว (Maintenance)
+              </p>
+            </div>
+          </div>
+        `;
+      }
+
+      // TAB 2: Weekly Check-in, HR & Recovery
+      else if (state.metricsTab === 'weekly') {
+        const recs = state.weeklyRecords;
+
+        const rhrBadge = (rhr) => {
+          if (rhr <= 65) return `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">🟢 ปกติ</span>`;
+          if (rhr <= 67) return `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200">🟡 เฝ้าระวัง</span>`;
+          return `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200">🔴 Red Flag</span>`;
+        };
+
+        content = `
+          <div class="space-y-5">
+            <!-- Weekly Chart.js Card -->
+            <div class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 shadow-xs">
+              <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+                <div>
+                  <h3 class="text-sm font-bold text-slate-900">กราฟน้ำหนักเฉลี่ยรายสัปดาห์ & RHR (Apple Health)</h3>
+                  <p class="text-xs text-slate-500">เส้นประสีแดง = เกณฑ์ Red Flag (67 bpm) • เส้นประสีเขียว = ฐาน (62 bpm)</p>
+                </div>
+                <div class="inline-flex p-1 bg-slate-100 rounded-lg self-start sm:self-auto">
+                  <button type="button" onclick="state.weeklyChartMode = 'both'; renderApp();" class="px-2.5 py-1 rounded-md text-xs font-semibold transition ${state.weeklyChartMode === 'both' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'}">แกนคู่</button>
+                  <button type="button" onclick="state.weeklyChartMode = 'weight'; renderApp();" class="px-2.5 py-1 rounded-md text-xs font-semibold transition ${state.weeklyChartMode === 'weight' ? 'bg-white text-indigo-700 shadow-xs' : 'text-slate-600'}">น้ำหนัก</button>
+                  <button type="button" onclick="state.weeklyChartMode = 'rhr'; renderApp();" class="px-2.5 py-1 rounded-md text-xs font-semibold transition ${state.weeklyChartMode === 'rhr' ? 'bg-white text-rose-700 shadow-xs' : 'text-slate-600'}">RHR</button>
+                </div>
+              </div>
+              <div class="relative h-60 sm:h-64 w-full">
+                <canvas id="weekly-chart"></canvas>
+              </div>
+            </div>
+
+            <!-- Weekly Check-in History Table -->
+            <div class="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden">
+              <div class="px-4 sm:px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
+                <h3 class="text-sm font-bold text-slate-900">ประวัติ Weekly Check-in (เป้าลง 0.4–0.6 kg/สัปดาห์)</h3>
+                <button type="button" onclick="openMetricsModal('weekly')" class="text-xs font-semibold text-emerald-700 hover:underline">+ เพิ่มสัปดาห์ใหม่</button>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse tabular-nums">
+                  <thead>
+                    <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600 whitespace-nowrap">
+                      <th class="py-3 px-4">สัปดาห์</th>
+                      <th class="py-3 px-3">น้ำหนักเฉลี่ย</th>
+                      <th class="py-3 px-3">ส่วนต่าง</th>
+                      <th class="py-3 px-3">RHR</th>
+                      <th class="py-3 px-3">สถานะ RHR</th>
+                      <th class="py-3 px-3">การนอน</th>
+                      <th class="py-3 px-3">รอบเอว</th>
+                      <th class="py-3 px-3">หมายเหตุ</th>
+                      <th class="py-3 px-2 text-center">ลบ</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100 text-xs sm:text-sm">
+                    ${recs
+                      .map((r, idx) => {
+                        const prev = idx > 0 ? recs[idx - 1] : null;
+                        const wDiff = prev ? Number((r.weight - prev.weight).toFixed(1)) : null;
+                        return `
+                          <tr class="hover:bg-slate-50/70">
+                            <td class="py-3 px-4 font-semibold text-slate-900 whitespace-nowrap">${r.label}</td>
+                            <td class="py-3 px-3 font-bold text-indigo-700 whitespace-nowrap">${r.weight.toFixed(1)} kg</td>
+                            <td class="py-3 px-3 whitespace-nowrap">
+                              ${
+                                wDiff === null
+                                  ? '<span class="text-slate-400">-</span>'
+                                  : `<span class="font-semibold ${wDiff <= -0.3 && wDiff >= -0.7 ? 'text-emerald-600' : wDiff < 0 ? 'text-sky-600' : 'text-rose-600'}">${wDiff > 0 ? '+' : ''}${wDiff.toFixed(1)} kg</span>`
+                              }
+                            </td>
+                            <td class="py-3 px-3 font-semibold text-slate-800 whitespace-nowrap">${r.rhr} bpm</td>
+                            <td class="py-3 px-3 whitespace-nowrap">${rhrBadge(r.rhr)}</td>
+                            <td class="py-3 px-3 text-slate-700 whitespace-nowrap">${r.sleep.toFixed(1)} ชม.</td>
+                            <td class="py-3 px-3 text-slate-600 whitespace-nowrap">${r.waist != null ? r.waist + ' ซม.' : '-'}</td>
+                            <td class="py-3 px-3 text-xs text-slate-500 min-w-[140px]">${r.note || '-'}</td>
+                            <td class="py-3 px-2 text-center">
+                              ${
+                                r.isSeed
+                                  ? `<span class="text-[10px] text-slate-300">ฐาน</span>`
+                                  : `<button type="button" onclick="deleteWeeklyRecord('${r.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>`
+                              }
+                            </td>
+                          </tr>
+                        `;
+                      })
+                      .join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Apple Watch Baseline Cards -->
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 tabular-nums">
+              <div class="bg-white border border-slate-200 rounded-xl p-3.5 shadow-xs">
+                <div class="text-[11px] text-slate-500">RHR ฐาน</div>
+                <div class="text-lg font-bold text-slate-900 mt-0.5">62 bpm</div>
+              </div>
+              <div class="bg-white border border-slate-200 rounded-xl p-3.5 shadow-xs">
+                <div class="text-[11px] text-slate-500">Max HR</div>
+                <div class="text-lg font-bold text-slate-900 mt-0.5">191 bpm</div>
+              </div>
+              <div class="bg-white border border-slate-200 rounded-xl p-3.5 shadow-xs">
+                <div class="text-[11px] text-slate-500">HRV เฉลี่ย</div>
+                <div class="text-lg font-bold text-indigo-700 mt-0.5">~98.9 ms</div>
+              </div>
+              <div class="bg-white border border-slate-200 rounded-xl p-3.5 shadow-xs">
+                <div class="text-[11px] text-slate-500">การนอนเฉลี่ย</div>
+                <div class="text-lg font-bold text-emerald-700 mt-0.5">~7.92 ชม.</div>
+              </div>
+              <div class="bg-white border border-slate-200 rounded-xl p-3.5 shadow-xs col-span-2 sm:col-span-1">
+                <div class="text-[11px] text-slate-500">SpO2</div>
+                <div class="text-lg font-bold text-slate-900 mt-0.5">97.6%</div>
+              </div>
+            </div>
+
+            <!-- Red Flags Table -->
+            <div class="bg-white border border-rose-200 rounded-xl shadow-xs overflow-hidden">
+              <div class="px-4 py-3 bg-rose-50/70 border-b border-rose-200 flex items-center justify-between">
+                <div class="flex items-center gap-2 text-sm font-bold text-rose-900">
+                  <i data-lucide="alert-triangle" class="w-4 h-4 text-rose-600"></i>
+                  <span>เกณฑ์สัญญาณเตือนความล้าสะสม (Red Flags)</span>
+                </div>
+                <button type="button" onclick="navigate('program', 'scaleback')" class="text-xs font-semibold text-rose-700 hover:underline">ดูแผน Scale-back →</button>
+              </div>
+              <div class="divide-y divide-slate-100 text-xs sm:text-sm">
+                <div class="p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+                  <span class="font-semibold text-slate-900">RHR ตอนเช้า &gt; 67 bpm ต่อเนื่อง 2–3 วัน</span>
+                  <span class="text-slate-600">เริ่มถอยโหลดตามลำดับ Scale-back</span>
+                </div>
+                <div class="p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+                  <span class="font-semibold text-slate-900">ตื่นกลางดึกบ่อย / HRV ดิ่งลงชัดเจน</span>
+                  <span class="text-slate-600">งดวิ่งเสริม เช็กคาร์บมื้อเย็นและความเครียด</span>
+                </div>
+                <div class="p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+                  <span class="font-semibold text-slate-900">หิวจัดคุมไม่อยู่ต่อเนื่อง</span>
+                  <span class="text-slate-600">เช็กโปรตีน/ไฟเบอร์ หรือพิจารณา Diet Break</span>
+                </div>
+                <div class="p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+                  <span class="font-semibold text-slate-900">แรงเวทตกติดต่อกัน 2 สัปดาห์</span>
+                  <span class="text-slate-600">ลด Volume เซตเวท (ห้ามลดน้ำหนักเหล็ก)</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      // TAB 3: มาตรฐาน & ไกด์วันวัด InBody
+      else {
+        const dayStrip = [
+          { d: 'จ.', status: 'avoid', label: 'เลี่ยง', note: 'หากอาทิตย์อัดครบ' },
+          { d: 'อ.', status: 'best', label: 'ดีที่สุด', note: '09:00 ท้องว่าง' },
+          { d: 'พ.', status: 'avoid', label: 'เลี่ยง', note: 'หลัง Easy อ.เย็น' },
+          { d: 'พฤ.', status: 'avoid', label: 'เลี่ยง', note: 'หลัง Main Leg' },
+          { d: 'ศ.', status: 'ok', label: 'พอได้', note: 'ก่อน Long Run' },
+          { d: 'ส.', status: 'avoid', label: 'เลี่ยง', note: 'หลัง Long Run' },
+          { d: 'อา.', status: 'ok', label: 'พอได้', note: 'ก่อน Tempo' },
+        ];
+
+        content = `
+          <div class="space-y-5">
+            <!-- Frequency & 7-Day Visual Calendar Guide -->
+            <div class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 shadow-xs space-y-4">
+              <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                <div>
+                  <h3 class="text-sm font-bold text-slate-900">ปฏิทินแนะนำวันวัด InBody (ผูกกับตาราง 7 วันใหม่)</h3>
+                  <p class="text-xs text-slate-500 mt-0.5">ความถี่ที่เหมาะสม: วัดทุก <strong>4–5 สัปดาห์</strong> (เช่น ท้าย Week 5 ก่อนเข้า Diet Break) ระหว่างทางดูน้ำหนักเฉลี่ยรายสัปดาห์ + รอบเอวทุก 2–4 สัปดาห์</p>
+                </div>
+              </div>
+
+              <!-- 7-Day Color Strip -->
+              <div class="grid grid-cols-7 gap-1.5 text-center">
+                ${dayStrip
+                  .map((item) => {
+                    const cls =
+                      item.status === 'best'
+                        ? 'bg-emerald-600 text-white border-emerald-600 shadow-xs'
+                        : item.status === 'avoid'
+                        ? 'bg-rose-50 text-rose-700 border-rose-200'
+                        : 'bg-slate-50 text-slate-600 border-slate-200';
+                    return `
+                      <div class="rounded-xl p-2 border ${cls}">
+                        <div class="text-xs font-bold">${item.d}</div>
+                        <div class="text-[10px] font-semibold mt-0.5">${item.label}</div>
+                      </div>
+                    `;
+                  })
+                  .join('')}
+              </div>
+
+              <!-- Green Best Day Card + Red Avoid Days Card -->
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                <div class="rounded-xl p-4 bg-emerald-50/70 border border-emerald-200">
+                  <div class="flex items-center gap-2 text-xs font-bold text-emerald-900 mb-2">
+                    <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-600"></i>
+                    <span>วันและเวลาที่แม่นที่สุด (แนะนำ 100%)</span>
+                  </div>
+                  <div class="text-sm font-bold text-slate-900 mb-1.5">เช้าวันอังคาร เวลา 09:00 น. (ท้องว่าง ก่อนเล่น Main Push)</div>
+                  <p class="text-xs text-slate-700 leading-relaxed">
+                    <strong>เงื่อนไขเตรียมตัว 48 ชม.:</strong> วันอาทิตย์งด Lower 2 (เหลือแค่ Tempo เบาๆ ช่วงเช้า) + วันจันทร์ Rest Day พักสนิท 100% เพื่อให้ค่าน้ำและไกลโคเจนในขากลับมาเต็ม 100%
+                  </p>
+                </div>
+
+                <div class="rounded-xl p-4 bg-rose-50/60 border border-rose-200">
+                  <div class="flex items-center gap-2 text-xs font-bold text-rose-900 mb-2">
+                    <i data-lucide="x-circle" class="w-4 h-4 text-rose-600"></i>
+                    <span>วันที่ไม่ควรวัด (เสี่ยงค่าขา/Impedance เพี้ยนเหมือน 27 พ.ย.)</span>
+                  </div>
+                  <ul class="space-y-1 text-xs text-slate-700 leading-relaxed">
+                    <li>• <strong>พุธเช้า:</strong> เพิ่งวิ่ง Easy Run อังคารเย็นมา</li>
+                    <li>• <strong>พฤหัสฯ เช้า:</strong> เพิ่งเวท Main Leg หนักวันพุธ</li>
+                    <li>• <strong>เสาร์เช้า:</strong> เพิ่งวิ่ง Long Run 45–60 น. วันศุกร์</li>
+                    <li>• <strong>จันทร์เช้า:</strong> หากอาทิตย์อัดครบทั้ง Tempo + Lower 2 ขายังพร่องไกลโคเจนอยู่</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+
+            <!-- Interactive Checklist before InBody -->
+            <div class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 shadow-xs">
+              <div class="flex items-center justify-between mb-3">
+                <div class="flex items-center gap-2">
+                  <i data-lucide="clipboard-check" class="w-4 h-4 text-indigo-600"></i>
+                  <h3 class="text-sm font-bold text-slate-900">Checklist ก่อนขึ้นเครื่อง InBody</h3>
+                </div>
+                <span class="text-xs font-medium text-slate-500">ติ๊กเช็กก่อนวันวัดจริง</span>
+              </div>
+              <div class="space-y-2">
+                ${INBODY_CHECKLIST_ITEMS.map((item) => {
+                  const checked = !!state.inbodyChecklist[item.id];
+                  return `
+                    <button type="button" onclick="toggleInBodyCheck('${item.id}')" class="w-full text-left flex items-start gap-3 p-3 rounded-xl border transition ${checked ? 'bg-emerald-50/50 border-emerald-200' : 'bg-slate-50/60 border-slate-200 hover:bg-slate-50'}">
+                      <i data-lucide="${checked ? 'check-square' : 'square'}" class="w-4 h-4 mt-0.5 shrink-0 ${checked ? 'text-emerald-600' : 'text-slate-400'}"></i>
+                      <span class="text-xs sm:text-sm ${checked ? 'line-through text-slate-400' : 'text-slate-700 font-medium'}">${item.text}</span>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="animate-fade">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-5">
+            <div>
+              <h2 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">ผลวัด & สุขภาพ (Metrics)</h2>
+              <p class="text-xs sm:text-sm text-slate-500 mt-0.5">บันทึก InBody 270, Weekly Check-in, กราฟแนวโน้ม และไกด์วันวัด</p>
+            </div>
+            <button type="button" onclick="openMetricsModal(state.metricsTab === 'weekly' ? 'weekly' : 'inbody')" class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-xs transition shrink-0">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              <span>บันทึก Weekly Check-in / InBody</span>
+            </button>
+          </div>
+          ${renderUnderlineTabs(tabs, state.metricsTab, 'setMetricsTab')}
+          ${content}
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 10. PAGE 3: PROGRAM HUB
+    // =========================================================================
+    function renderProgramPage() {
+      const tabs = [
+        { id: 'weekly', label: 'ตาราง 7 วัน', activeBorder: 'border-slate-900 text-slate-900' },
+        { id: 'roadmap', label: 'Roadmap 3–4 เดือน', activeBorder: 'border-slate-900 text-slate-900' },
+        { id: 'scaleback', label: 'Scale-back (เมื่อล้า)', activeBorder: 'border-rose-600 text-rose-700' },
+      ];
+
+      let content = '';
+      if (state.programTab === 'weekly') {
+        const badge = (item) => {
+          if (item.tag === 'weight') return `<span class="inline-flex px-2 py-0.5 rounded-md text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">${item.title}</span>`;
+          if (item.tag === 'run') return `<span class="inline-flex px-2 py-0.5 rounded-md text-xs font-semibold bg-orange-50 text-orange-700 border border-orange-200">${item.title}</span>`;
+          if (item.tag === 'optional') return `<span class="inline-flex px-2 py-0.5 rounded-md text-xs font-medium bg-amber-50 text-amber-800 border border-amber-200">Opt Wk 3+: Easy 3.5K</span>`;
+          return `<span class="text-xs text-slate-400">${item.title === 'Rest Day' ? '<span class="inline-flex px-2 py-0.5 rounded-md text-xs font-semibold bg-slate-100 text-slate-700">Rest Day</span>' : '—'}</span>`;
+        };
+
+        content = `
+          <div class="space-y-5">
+            <div class="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden">
+              <div class="px-4 sm:px-5 py-3.5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                  <h3 class="text-sm font-bold text-slate-900">ตารางฝึก 7 วันเวอร์ชันใหม่ (Week 2+)</h3>
+                  <p class="text-xs text-slate-500">ล็อก Lower 2 เป็นวันบังคับ + กระจายวันวิ่งไม่ติดกัน (Week 1 รันตารางเดิมให้จบสัปดาห์)</p>
+                </div>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                  <thead>
+                    <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600">
+                      <th class="py-3 px-4">วัน</th>
+                      <th class="py-3 px-4">เช้า (หลัก)</th>
+                      <th class="py-3 px-4">เย็น (เสริม)</th>
+                      <th class="py-3 px-4">เหตุผล/จังหวะพักฟื้น</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100 text-sm">
+                    ${WEEKLY_SCHEDULE.map(
+                      (r) => `
+                        <tr class="hover:bg-slate-50/70">
+                          <td class="py-3 px-4 font-bold text-slate-900 whitespace-nowrap">${r.name}</td>
+                          <td class="py-3 px-4 whitespace-nowrap">${badge(r.morning)}</td>
+                          <td class="py-3 px-4 whitespace-nowrap">${r.dayIndex === 0 ? '<span class="text-xs text-slate-500">พักสนิท 100%</span>' : badge(r.evening)}</td>
+                          <td class="py-3 px-4 text-xs text-slate-600 min-w-[220px]">${r.reason}</td>
+                        </tr>
+                      `
+                    ).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+              <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
+                <div class="text-xs font-bold text-orange-700 mb-1">ไม่มีวันวิ่งติดกันเลย</div>
+                <p class="text-xs text-slate-600">กระจายวิ่ง อังคาร (Easy) → ศุกร์ (Long) → อาทิตย์ (Tempo) มีวันพักคั่นทุกรอบ</p>
+              </div>
+              <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
+                <div class="text-xs font-bold text-indigo-700 mb-1">ท่อนบนพัก 48 ชม. เป๊ะ</div>
+                <p class="text-xs text-slate-600">อังคาร (Push) → พฤหัสฯ (Pull) → เสาร์ (Upper 2) เซฟเอ็นข้อศอก/ไบเซป</p>
+              </div>
+              <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
+                <div class="text-xs font-bold text-slate-900 mb-1">ขาความถี่ 2 รอบเต็ม</div>
+                <p class="text-xs text-slate-600">พุธ (Main Leg) ↔ อาทิตย์ (Lower 2) ห่างกัน 4/3 วัน จบแล้วเข้า Rest Day</p>
+              </div>
+            </div>
+          </div>
+        `;
+      } else if (state.programTab === 'roadmap') {
+        content = `
+          <div class="space-y-4">
+            <div class="bg-white border border-indigo-200 rounded-xl p-5 shadow-xs">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                <h3 class="text-sm sm:text-base font-bold text-slate-900">1. Cut ด่านที่ 1 (Week 1–5 | 20% → 18% BF)</h3>
+                <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 tabular-nums">เป้า ~70.0–70.5 kg</span>
+              </div>
+              <ul class="space-y-1 text-xs sm:text-sm text-slate-700 list-disc pl-5">
+                <li>คุมพลังงาน 1,950–2,000 kcal (โปรตีน 160–170 g) • เวท LVHI 66 เซต + วิ่ง Z2 & Tempo</li>
+                <li>ท้าย Week 5 ทำ Aerobic Efficiency Check (เทียบ 144 bpm) และวัด InBody เช้าอังคาร 09:00 น.</li>
+              </ul>
+            </div>
+
+            <div class="bg-white border border-emerald-200 rounded-xl p-5 shadow-xs">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                <h3 class="text-sm sm:text-base font-bold text-slate-900">2. Diet Break (Week 6 | พักลดไขมัน 1 สัปดาห์เต็ม)</h3>
+                <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 tabular-nums">2,350–2,450 kcal</span>
+              </div>
+              <ul class="space-y-1 text-xs sm:text-sm text-slate-700 list-disc pl-5">
+                <li>ปรับขึ้น Maintenance โดยเพิ่มคาร์บ +90–110 g/วัน (คงโปรตีน 160–170 g, ไขมัน 50–55 g)</li>
+                <li>รีเซ็ตฮอร์โมนความหิวและเติมไกลโคเจนกล้ามเนื้อก่อนลุยด่าน 2</li>
+              </ul>
+            </div>
+
+            <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-xs">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                <h3 class="text-sm sm:text-base font-bold text-slate-900">3. Cut ด่านที่ 2 (Week 7–14 | 18% → 15% BF)</h3>
+                <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 tabular-nums">เป้า ~67.5–68.0 kg</span>
+              </div>
+              <ul class="space-y-1 text-xs sm:text-sm text-slate-700 list-disc pl-5">
+                <li>ปลดล็อก <strong>Norwegian 4x4 / Fartlek</strong> สลับกับวัน Tempo สัปดาห์เว้นสัปดาห์</li>
+                <li>พิจารณาปรับ Lower 2 เป็นสไตล์ Athletic Power (Box Jump / Pogo Jumps) เมื่อตัวเบาลง</li>
+              </ul>
+            </div>
+          </div>
+        `;
+      } else {
+        content = `
+          <div class="space-y-4">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+              <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
+                <span class="inline-block px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200 mb-2">ขั้นที่ 1</span>
+                <h3 class="text-sm font-bold text-slate-900 mb-1">ตัดวิ่ง Optional ~3.5K เย็น</h3>
+                <p class="text-xs text-slate-600">ตัดวิ่งเสริมวันพฤหัสฯ เย็นออกทันทีเป็นอันดับแรก</p>
+              </div>
+              <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
+                <span class="inline-block px-2 py-0.5 rounded-full text-[11px] font-bold bg-orange-50 text-orange-800 border border-orange-200 mb-2">ขั้นที่ 2</span>
+                <h3 class="text-sm font-bold text-slate-900 mb-1">ตัด Lower 2 วันอาทิตย์เย็น</h3>
+                <p class="text-xs text-slate-600">พัก Lower 2 (8 เซต) ชั่วคราวเพื่อคืนความสดให้ขา</p>
+              </div>
+              <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
+                <span class="inline-block px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200 mb-2">ขั้นที่ 3</span>
+                <h3 class="text-sm font-bold text-slate-900 mb-1">ผ่อน Tempo / ลดเซต Isolation</h3>
+                <p class="text-xs text-slate-600">เปลี่ยน Tempo เป็น Easy 35 น. ชั่วคราว หรือลดเซตท่า Isolation</p>
+              </div>
+            </div>
+
+            <div class="bg-rose-50 border-2 border-rose-300 rounded-xl p-4">
+              <h3 class="text-sm font-bold text-rose-950 mb-1.5">🚨 กฎเหล็กห้ามละเมิดเมื่อถอยโหลด</h3>
+              <p class="text-xs sm:text-sm text-rose-900 leading-relaxed">
+                <strong>1. ห้ามลดน้ำหนักเหล็กที่ยก</strong> (ลดได้เฉพาะจำนวนเซตเพื่อคงแรงตึงเชิงกล) และ <strong>2. ห้ามลดโปรตีนต่ำกว่า 160 g/วัน</strong>
+              </p>
+            </div>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="animate-fade">
+          <div class="mb-5">
+            <h2 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">ภาพรวมโปรแกรม (Program Hub)</h2>
+            <p class="text-xs sm:text-sm text-slate-500 mt-0.5">ตาราง 7 วันเวอร์ชันใหม่, Roadmap 3–4 เดือน และลำดับการถอยเมื่อล้า</p>
+          </div>
+          ${renderUnderlineTabs(tabs, state.programTab, 'setProgramTab')}
+          ${content}
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 11. PAGE 4: WEIGHT TRAINING
+    // =========================================================================
+    function renderWeightPage() {
+      const tabs = [
+        { id: 'split', label: 'ตารางซ้อม (5 วัน)', activeBorder: 'border-indigo-600 text-indigo-700' },
+        { id: 'progression', label: 'Progression & กติกา LVHI', activeBorder: 'border-indigo-600 text-indigo-700' },
+        { id: 'safety', label: 'เซฟข้อต่อ', activeBorder: 'border-rose-600 text-rose-700' },
+      ];
+
+      let content = '';
+      if (state.weightTab === 'split') {
+        const dayKeys = ['push', 'leg', 'pull', 'upper2', 'lower2'];
+        const dayObj = WEIGHT_DAYS[state.weightDay] || WEIGHT_DAYS.push;
+
+        content = `
+          <div class="space-y-4">
+            <div class="flex flex-wrap gap-2">
+              ${dayKeys
+                .map((k) => {
+                  const d = WEIGHT_DAYS[k];
+                  const isAct = k === state.weightDay;
+                  return `<button type="button" onclick="state.weightDay = '${k}'; renderApp();" class="px-3 py-1.5 rounded-full text-xs font-semibold border transition ${isAct ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-700 border-slate-200 hover:border-indigo-300'}">${d.pill}</button>`;
+                })
+                .join('')}
+            </div>
+
+            <div class="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden">
+              <div class="px-4 sm:px-5 py-3.5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                  <h3 class="text-sm sm:text-base font-bold text-slate-900">${dayObj.title}</h3>
+                  <p class="text-xs text-slate-500 mt-0.5">${dayObj.subtitle}</p>
+                </div>
+                <button type="button" onclick="clearWeightDay('${dayObj.id}')" class="self-start sm:self-auto inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 text-slate-600 hover:text-rose-600 hover:border-rose-200">
+                  <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> ล้างค่าวันนี้
+                </button>
+              </div>
+
+              <!-- Desktop Table -->
+              <div class="hidden lg:block overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                  <thead>
+                    <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600">
+                      <th class="py-3 px-3 text-center w-10">#</th>
+                      <th class="py-3 px-4">ท่าฝึก & Badges</th>
+                      <th class="py-3 px-3">เซต × ครั้ง</th>
+                      <th class="py-3 px-3">RIR</th>
+                      <th class="py-3 px-4">เทคนิคเฉพาะ</th>
+                      <th class="py-3 px-4 bg-indigo-50/40 border-l border-slate-200">Double Progression (น้ำหนัก | S1 | S2 | สถานะ)</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100 text-sm">
+                    ${dayObj.exercises
+                      .map((ex, idx) => {
+                        const saved = state.tracker[ex.id] || { w: '', s1: '', s2: '' };
+                        return `
+                          <tr class="hover:bg-slate-50/70 align-top">
+                            <td class="py-3 px-3 text-center text-xs font-bold text-slate-400 tabular-nums">${idx + 1}</td>
+                            <td class="py-3 px-4">
+                              <div class="font-semibold text-slate-900">${ex.name}</div>
+                              ${ex.badges.length ? `<div class="flex flex-wrap gap-1 mt-1">${renderBadges(ex.badges)}</div>` : ''}
+                            </td>
+                            <td class="py-3 px-3 text-xs font-bold text-indigo-700 whitespace-nowrap tabular-nums">${ex.setsReps}</td>
+                            <td class="py-3 px-3 text-xs font-medium text-slate-700 whitespace-nowrap tabular-nums">${ex.rir}</td>
+                            <td class="py-3 px-4 text-xs text-slate-600 leading-relaxed">${ex.note}</td>
+                            <td class="py-2.5 px-4 bg-indigo-50/20 border-l border-slate-100">
+                              <div class="flex items-center gap-1.5 tabular-nums">
+                                <input type="text" inputmode="decimal" placeholder="กก." value="${String(saved.w ?? '').replace(/"/g, '&quot;')}" data-dp-input="${ex.id}:w" oninput="handleTrackerInput('${ex.id}', ${ex.maxRep}, 'w', this.value)" class="w-14 px-1.5 py-1.5 text-xs font-semibold text-center bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-indigo-500" />
+                                <input type="number" inputmode="numeric" min="0" placeholder="S1" value="${String(saved.s1 ?? '').replace(/"/g, '&quot;')}" data-dp-input="${ex.id}:s1" oninput="handleTrackerInput('${ex.id}', ${ex.maxRep}, 's1', this.value)" class="w-11 px-1 py-1.5 text-xs font-semibold text-center bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-indigo-500" />
+                                <input type="number" inputmode="numeric" min="0" placeholder="S2" value="${String(saved.s2 ?? '').replace(/"/g, '&quot;')}" data-dp-input="${ex.id}:s2" oninput="handleTrackerInput('${ex.id}', ${ex.maxRep}, 's2', this.value)" class="w-11 px-1 py-1.5 text-xs font-semibold text-center bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-indigo-500" />
+                                <div class="ml-1 flex-1 flex justify-end" data-dp-status="${ex.id}">${getStatusBadgeHTML(ex.id, ex.maxRep)}</div>
+                              </div>
+                            </td>
+                          </tr>
+                        `;
+                      })
+                      .join('')}
+                  </tbody>
+                </table>
+              </div>
+
+              <!-- Mobile Cards -->
+              <div class="lg:hidden divide-y divide-slate-200">
+                ${dayObj.exercises
+                  .map((ex, idx) => {
+                    const saved = state.tracker[ex.id] || { w: '', s1: '', s2: '' };
+                    return `
+                      <div class="p-4 space-y-2.5">
+                        <div class="flex items-start justify-between gap-2">
+                          <div class="min-w-0">
+                            <div class="flex items-center gap-2">
+                              <span class="w-5 h-5 rounded-md bg-slate-100 text-slate-600 text-[11px] font-bold flex items-center justify-center shrink-0">${idx + 1}</span>
+                              <h4 class="text-sm font-bold text-slate-900 leading-snug">${ex.name}</h4>
+                            </div>
+                            ${ex.badges.length ? `<div class="flex flex-wrap gap-1 mt-1.5 pl-7">${renderBadges(ex.badges)}</div>` : ''}
+                          </div>
+                          <div class="text-right shrink-0 tabular-nums">
+                            <div class="text-xs font-bold text-indigo-700">${ex.setsReps}</div>
+                            <div class="text-[11px] text-slate-500">RIR ${ex.rir}</div>
+                          </div>
+                        </div>
+                        <p class="text-xs text-slate-600 leading-relaxed pl-7">${ex.note}</p>
+                        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
+                          <div class="flex items-center justify-between mb-2">
+                            <span class="text-[11px] font-semibold text-slate-500">Double Progression</span>
+                            <div data-dp-status="${ex.id}">${getStatusBadgeHTML(ex.id, ex.maxRep)}</div>
+                          </div>
+                          <div class="grid grid-cols-3 gap-2 tabular-nums">
+                            <div>
+                              <label class="block text-[10px] text-slate-500 mb-0.5">น้ำหนัก</label>
+                              <input type="text" inputmode="decimal" placeholder="-" value="${String(saved.w ?? '').replace(/"/g, '&quot;')}" data-dp-input="${ex.id}:w" oninput="handleTrackerInput('${ex.id}', ${ex.maxRep}, 'w', this.value)" class="w-full px-2 py-1.5 text-sm font-semibold text-center bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-indigo-500" />
+                            </div>
+                            <div>
+                              <label class="block text-[10px] text-slate-500 mb-0.5">Set 1</label>
+                              <input type="number" inputmode="numeric" min="0" placeholder="0" value="${String(saved.s1 ?? '').replace(/"/g, '&quot;')}" data-dp-input="${ex.id}:s1" oninput="handleTrackerInput('${ex.id}', ${ex.maxRep}, 's1', this.value)" class="w-full px-2 py-1.5 text-sm font-semibold text-center bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-indigo-500" />
+                            </div>
+                            <div>
+                              <label class="block text-[10px] text-slate-500 mb-0.5">Set 2</label>
+                              <input type="number" inputmode="numeric" min="0" placeholder="0" value="${String(saved.s2 ?? '').replace(/"/g, '&quot;')}" data-dp-input="${ex.id}:s2" oninput="handleTrackerInput('${ex.id}', ${ex.maxRep}, 's2', this.value)" class="w-full px-2 py-1.5 text-sm font-semibold text-center bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-indigo-500" />
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    `;
+                  })
+                  .join('')}
+              </div>
+              ${dayObj.footerNote ? `<div class="px-4 py-3 bg-slate-50 border-t border-slate-200 text-xs text-slate-600"><strong>หมายเหตุ:</strong> ${dayObj.footerNote}</div>` : ''}
+            </div>
+          </div>
+        `;
+      } else if (state.weightTab === 'progression') {
+        content = `
+          <div class="space-y-4">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+              <div class="bg-white border border-indigo-200 rounded-xl p-4 shadow-xs">
+                <div class="text-xs font-bold text-indigo-700 mb-1.5">Double Progression</div>
+                <p class="text-xs text-slate-700 leading-relaxed">ทำจำนวนครั้งชนเพดานครบทั้ง 2 Working Sets ในฟอร์มนิ่งก่อน จึงขยับเพิ่มน้ำหนักเหล็กในรอบถัดไป</p>
+              </div>
+              <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
+                <div class="text-xs font-bold text-slate-900 mb-1.5">ล็อกท่า 12–16 สัปดาห์</div>
+                <p class="text-xs text-slate-700 leading-relaxed">ห้ามผสม 1+1 เซต • ห้าม Superset กล้ามเนื้อเดิม • ยึดเครื่อง มุมเบาะ และกริปเดิมตลอด 3–4 เดือน</p>
+              </div>
+              <div class="bg-white border border-emerald-200 rounded-xl p-4 shadow-xs">
+                <div class="text-xs font-bold text-emerald-700 mb-1.5">เกณฑ์ช่วง Cut (&lt;17–18% BF)</div>
+                <p class="text-xs text-slate-700 leading-relaxed">การ <strong>รักษาน้ำหนักเหล็กและจำนวนครั้งเดิมไว้ได้</strong> ถือว่าสำเร็จ 100% (ยืนยันว่ากล้ามเนื้อไม่หาย)</p>
+              </div>
+            </div>
+
+            <div class="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden">
+              <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between">
+                <h3 class="text-sm font-bold text-slate-900">สรุปยอด Volume รายสัปดาห์ (66 Working Sets)</h3>
+                <span class="text-xs font-semibold text-indigo-700">Compound พัก 2.5–3 น. | Iso 1.5–2 น.</span>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse text-xs sm:text-sm tabular-nums">
+                  <tbody class="divide-y divide-slate-100">
+                    <tr><td class="py-3 px-4 font-semibold">ขา (Legs)</td><td class="py-3 px-4 font-bold text-indigo-700">22 เซต</td><td class="py-3 px-4 text-slate-600">หน้าขา 8 / หลังขา 6 / น่อง 4 / ขาหนีบ 2 / ก้นข้าง 2</td></tr>
+                    <tr><td class="py-3 px-4 font-semibold">หลัง & สะพานคอ</td><td class="py-3 px-4 font-bold text-indigo-700">14 เซต</td><td class="py-3 px-4 text-slate-600">Lats 6 / Upper-Mid Back 4 / Upper Traps 2 / Mid-Traps 2</td></tr>
+                    <tr><td class="py-3 px-4 font-semibold">อก (Chest)</td><td class="py-3 px-4 font-bold text-indigo-700">10 เซต</td><td class="py-3 px-4 text-slate-600">Main Push 6 / Secondary Upper 4</td></tr>
+                    <tr><td class="py-3 px-4 font-semibold">ไหล่ (Shoulders)</td><td class="py-3 px-4 font-bold text-indigo-700">8+ เซต</td><td class="py-3 px-4 text-slate-600">ไหล่ข้าง 4 / ไหล่หน้า 2+ / ไหล่หลัง 2</td></tr>
+                    <tr><td class="py-3 px-4 font-semibold">แขน (Arms)</td><td class="py-3 px-4 font-bold text-indigo-700">12 เซต</td><td class="py-3 px-4 text-slate-600">ไตรเซป 6 / ไบเซป 4 / แขนท่อนล่าง-Brachialis 2</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        `;
+      } else {
+        content = `
+          <div class="space-y-4">
+            <div class="bg-rose-50 border border-rose-200 rounded-xl p-4 text-xs sm:text-sm text-rose-950">
+              <strong>ประวัติเฝ้าระวัง:</strong> เอ็นไบเซป/รักแร้ และเอ็นข้อศอกอักเสบ • กติกา: 12–15 reps ช้า 3 วิ (ไหล่/ไตรเซป) + พักท่อนบน 48 ชม. ทุกรอบ
+            </div>
+            <div class="bg-white border border-slate-200 rounded-xl shadow-xs divide-y divide-slate-100 text-xs sm:text-sm">
+              <div class="p-4"><span class="font-bold text-rose-700">❌ ตัดออกถาวร: Overhead Tricep Ext</span> → ใช้ <strong>Cable Bar JM Press / Two-Handed Bar Pushdown</strong> แทน</div>
+              <div class="p-4"><span class="font-bold text-rose-700">❌ ตัดออกถาวร: Bayesian Curl</span> → ซ้ำ <strong>Machine Preacher Curl</strong> สัปดาห์ละ 2 รอบ</div>
+              <div class="p-4"><span class="font-bold text-rose-700">❌ ตัดออกถาวร: Smith SLDL</span> → ใช้ <strong>Barbell SLDL + Straps</strong> แทน</div>
+              <div class="p-4"><span class="font-bold text-amber-800">⚠️ สำรอง Shoulder Press:</span> หากยังเจ็บปลายศอก สลับเป็น <strong>Cable Front Raise (2×12–15)</strong></div>
+            </div>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="animate-fade">
+          <div class="mb-5">
+            <h2 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">เวทเทรนนิ่ง (Weight Training)</h2>
+            <p class="text-xs sm:text-sm text-slate-500 mt-0.5">ตารางซ้อม 5 วัน (66 เซต) พร้อม Visual Badges และ Double Progression Tracker</p>
+          </div>
+          ${renderUnderlineTabs(tabs, state.weightTab, 'setWeightTab')}
+          ${content}
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 12. PAGE 5: RUNNING (VERTICAL 3-STEP STACKED CARDS — TYPE B)
+    // =========================================================================
+    function renderRunningPage() {
+      const tabs = [
+        { id: 'blueprints', label: 'คลังรูปแบบการวิ่ง', activeBorder: 'border-orange-600 text-orange-700' },
+        { id: 'plan', label: 'แผนวิ่ง 5 สัปดาห์', activeBorder: 'border-orange-600 text-orange-700' },
+        { id: 'progression', label: 'Progression', activeBorder: 'border-orange-600 text-orange-700' },
+        { id: 'zones', label: 'HR Zones & WU/CD', activeBorder: 'border-orange-600 text-orange-700' },
+        { id: 'benchmarks', label: 'Benchmarks & Test', activeBorder: 'border-orange-600 text-orange-700' },
+      ];
+
+      let content = '';
+
+      if (state.runTab === 'blueprints') {
+        const catKeys = ['easy', 'long', 'tempo', 'speed', 'interval'];
+        const catObj = RUN_BLUEPRINTS[state.runCategory] || RUN_BLUEPRINTS.easy;
+
+        content = `
+          <div class="space-y-4">
+            <div class="flex flex-wrap gap-2">
+              ${catKeys
+                .map((k) => {
+                  const c = RUN_BLUEPRINTS[k];
+                  const isAct = k === state.runCategory;
+                  return `<button type="button" onclick="state.runCategory = '${k}'; renderApp();" class="px-3.5 py-1.5 rounded-full text-xs font-semibold border transition ${isAct ? 'bg-orange-600 text-white border-orange-600' : 'bg-white text-slate-700 border-slate-200 hover:border-orange-300'}">${c.label}</button>`;
+                })
+                .join('')}
+            </div>
+
+            <div class="bg-orange-50/60 border border-orange-200 rounded-xl px-4 py-3 text-xs text-orange-950">
+              <strong>${catObj.label}:</strong> ${catObj.desc}
+            </div>
+
+            <div class="space-y-4">
+              ${catObj.items.map((item) => renderRunStackedCard(item)).join('')}
+            </div>
+          </div>
+        `;
+      } else if (state.runTab === 'plan') {
+        const wkKeys = ['w1', 'w2', 'w3', 'w4', 'w5'];
+        const wk = FIVE_WEEK_PLAN[state.runWeek] || FIVE_WEEK_PLAN.w2;
+
+        const tagCls = (tag) => {
+          if (tag === 'Tempo') return 'bg-orange-50 text-orange-800 border-orange-200';
+          if (tag === 'Long Run') return 'bg-emerald-50 text-emerald-800 border-emerald-200';
+          if (tag === 'Optional') return 'bg-amber-50 text-amber-800 border-amber-200';
+          if (tag === 'Fitness Test') return 'bg-violet-50 text-violet-800 border-violet-200';
+          return 'bg-slate-100 text-slate-700 border-slate-200';
+        };
+
+        content = `
+          <div class="space-y-4">
+            <div class="flex flex-wrap gap-2">
+              ${wkKeys
+                .map((k) => {
+                  const wObj = FIVE_WEEK_PLAN[k];
+                  const isAct = k === state.runWeek;
+                  return `<button type="button" onclick="state.runWeek = '${k}'; renderApp();" class="px-3.5 py-1.5 rounded-full text-xs font-semibold border transition ${isAct ? 'bg-orange-600 text-white border-orange-600' : 'bg-white text-slate-700 border-slate-200 hover:border-orange-300'}">${wObj.pill}</button>`;
+                })
+                .join('')}
+            </div>
+
+            <div class="bg-white border border-orange-200 rounded-xl p-4 shadow-xs">
+              <div class="text-sm sm:text-base font-bold text-slate-900">${wk.title}</div>
+              <p class="text-xs text-slate-600 mt-1 leading-relaxed">${wk.structure}</p>
+            </div>
+
+            ${
+              wk.inbodyBanner
+                ? `<div class="bg-emerald-50 border border-emerald-200 rounded-xl p-4 text-xs text-emerald-950 leading-relaxed">📅 <strong>${wk.inbodyBanner}</strong></div>`
+                : ''
+            }
+
+            <div class="space-y-4">
+              ${wk.sessions
+                .map((s) =>
+                  renderRunStackedCard(s, {
+                    showCheckbox: true,
+                    isDone: !!state.runChecks[s.id],
+                    onToggle: `toggleRunSessionDone('${s.id}')`,
+                    headerRight: `<span class="hidden sm:inline-flex px-2 py-0.5 rounded-full text-[11px] font-semibold border ${tagCls(s.tag)}">${s.tag}</span>`,
+                  })
+                )
+                .join('')}
+            </div>
+          </div>
+        `;
+      } else if (state.runTab === 'progression') {
+        content = `
+          <div class="space-y-4">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+              <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
+                <div class="text-sm font-bold text-emerald-700 mb-1">1. สร้างฐานแอโรบิก (Z2: 138–150 bpm)</div>
+                <p class="text-xs text-slate-600 leading-relaxed">เพิ่มเส้นเลือดฝอยและไมโทคอนเดรีย ให้หัวใจเต้นต่ำลงที่สปีดเดิม</p>
+              </div>
+              <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
+                <div class="text-sm font-bold text-amber-700 mb-1">2. คุม Cardiac Drift (45 → 60 น.)</div>
+                <p class="text-xs text-slate-600 leading-relaxed">ขยายเวลา Long Run ต่อเนื่องโดยไม่ให้ HR ครึ่งหลังไหลพุ่งเกิน 155 bpm</p>
+              </div>
+              <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
+                <div class="text-sm font-bold text-orange-700 mb-1">3. พัฒนารอบขา (Cadence)</div>
+                <p class="text-xs text-slate-600 leading-relaxed">ขยับรอบขาจากฐาน 143–149 spm ด้วย Cadence Strides ในวีค 2–3</p>
+              </div>
+              <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
+                <div class="text-sm font-bold text-rose-700 mb-1">4. Threshold → VO2 Max</div>
+                <p class="text-xs text-slate-600 leading-relaxed">ดันเพดาน 7.0–7.6 km/h ด้วย Tempo ใน 5 วีคแรก แล้วปลดล็อก 4x4 ในเฟส 2</p>
+              </div>
+            </div>
+
+            <div class="bg-orange-50/60 border border-orange-200 rounded-xl p-4 text-xs text-slate-800 space-y-1.5 leading-relaxed">
+              <div class="font-bold text-orange-900 text-sm">กติกา Auto-Regulation หน้างาน</div>
+              <p>• <strong>HR &gt; 155 bpm เร็วกว่ากำหนด (วัน Z2):</strong> กดลดสปีดลงทันที 0.3–0.5 km/h</p>
+              <p>• <strong>ขาหนืดจากเวทขา:</strong> ใช้สูตร Run-Walk 9:1 (วิ่ง 9 น. @ 6.6 + เดิน 1 น. @ 5.2)</p>
+              <p>• <strong>น่อง/เข่าตึงในวันเสริม:</strong> สลับเป็นเดินชัน 1.5–8.0% นาน 25–30 น.</p>
+            </div>
+          </div>
+        `;
+      } else if (state.runTab === 'zones') {
+        const zones = [
+          { z: 'Z1', cls: 'bg-slate-100 text-slate-700', bpm: '< 137', pct: '< 58%', spd: '4.5–5.8', pace: '10\'20"–13\'20"', role: 'วอร์ม / คูลดาวน์ / Walk' },
+          { z: 'Z2', cls: 'bg-emerald-50 text-emerald-800', bpm: '138–150', pct: '58–68%', spd: '6.2–6.7', pace: '8\'57"–9\'41"', role: 'Easy Run / Long Run' },
+          { z: 'Z3', cls: 'bg-amber-50 text-amber-800', bpm: '151–163', pct: '69–78%', spd: '6.8–7.4', pace: '8\'06"–8\'49"', role: 'ท้าย Long / เริ่ม Tempo' },
+          { z: 'Z4', cls: 'bg-orange-50 text-orange-800', bpm: '164–176', pct: '79–88%', spd: '7.5–8.1', pace: '7\'24"–8\'00"', role: 'Tempo / Cruise Intervals' },
+          { z: 'Z5', cls: 'bg-rose-50 text-rose-700', bpm: '177–191', pct: '89–100%', spd: '8.2–9.0+', pace: '< 7\'19"', role: 'พักไว้เฟส 2 (ใช้เฉพาะ Strides)' },
+        ];
+
+        content = `
+          <div class="space-y-4">
+            <div class="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden">
+              <div class="px-4 py-3 border-b border-slate-200 text-xs text-slate-500 tabular-nums">
+                <strong class="text-slate-900 text-sm block mb-0.5">ตาราง HRR โซน 1–5 (ลู่วิ่งชัน 0.5%)</strong>
+                RHR 62 / Max 191 / HRR 129 bpm
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse text-xs sm:text-sm tabular-nums">
+                  <thead>
+                    <tr class="bg-slate-50 border-b border-slate-200 text-xs text-slate-600">
+                      <th class="py-2.5 px-3">โซน</th>
+                      <th class="py-2.5 px-3">HR (bpm)</th>
+                      <th class="py-2.5 px-3">Speed (km/h)</th>
+                      <th class="py-2.5 px-3">Pace</th>
+                      <th class="py-2.5 px-3">บทบาท</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100">
+                    ${zones
+                      .map(
+                        (r) => `
+                          <tr>
+                            <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded-md text-xs font-bold ${r.cls}">${r.z}</span></td>
+                            <td class="py-2.5 px-3 font-bold">${r.bpm}</td>
+                            <td class="py-2.5 px-3 font-semibold text-orange-700">${r.spd}</td>
+                            <td class="py-2.5 px-3 text-slate-600">${r.pace}</td>
+                            <td class="py-2.5 px-3 text-xs text-slate-700">${r.role}</td>
+                          </tr>
+                        `
+                      )
+                      .join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+              <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs text-xs text-slate-700 space-y-1.5">
+                <div class="font-bold text-slate-900 text-sm">Dynamic Mobility นอกลู่ (4 ท่า • 4–5 น.)</div>
+                <p>1. หมุนข้อเท้า & เขย่งน่อง 15 ครั้ง</p>
+                <p>2. เหวี่ยงขาหน้า-หลัง / ซ้าย-ขวา ข้างละ 10 ครั้ง</p>
+                <p>3. Walking Lunges with Twist ข้างละ 5 ครั้ง</p>
+                <p>4. Glute March / High Knees เบาๆ 30 วินาที</p>
+              </div>
+              <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs text-xs text-slate-700 space-y-1.5">
+                <div class="font-bold text-slate-900 text-sm">Static Stretching นอกลู่ (5 ท่า • ท่าละ 30 วิ/ข้าง)</div>
+                <p>1. น่องเข่าตรง & น่องเข่างอ</p>
+                <p>2. หลังขา (Hamstrings) & หน้าขา (Quads)</p>
+                <p>3. สะโพกด้านหน้า (Hip Flexors) & ก้น (Figure-4)</p>
+              </div>
+            </div>
+          </div>
+        `;
+      } else {
+        content = `
+          <div class="space-y-4">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5 tabular-nums">
+              <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
+                <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-orange-50 text-orange-700">19 พ.ย. 2026 • 5K Benchmark</span>
+                <div class="text-lg font-bold text-slate-900 mt-2">5.14 km • 43:08 น. • Avg HR 160</div>
+                <p class="text-xs text-slate-600 mt-1.5">ช่วง 7.5–7.7 km/h ดัน HR ทะลุ 170–176+ bpm (Z4–5) ใช้กำหนดเพดาน Tempo</p>
+              </div>
+              <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
+                <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700">25 พ.ย. 2026 • Aerobic Base</span>
+                <div class="text-lg font-bold text-slate-900 mt-2">40 น. (4.22 km) • Avg HR 144 bpm</div>
+                <p class="text-xs text-slate-600 mt-1.5">ชัน 0.5% สปีด 6.6→6.8 km/h • รอบขา 143–149 spm • HR Recovery ลง 103–105 bpm ไวมาก</p>
+              </div>
+            </div>
+
+            <div class="bg-indigo-50/60 border border-indigo-200 rounded-xl p-4 text-xs sm:text-sm text-slate-800">
+              <strong class="text-indigo-900">🏆 เป้าหมาย Week 5 Aerobic Efficiency Check (ศุกร์เช้า):</strong> วิ่ง 40 น. @ 6.6–6.8 km/h ชัน 0.5% — หาก <strong>Avg HR &lt; 144 bpm</strong> ยืนยันว่าฐานแอโรบิกพัฒนาขึ้นจริง
+            </div>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="animate-fade">
+          <div class="mb-5">
+            <h2 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">การวิ่ง (Running)</h2>
+            <p class="text-xs sm:text-sm text-slate-500 mt-0.5">คลังสูตรวิ่ง 15 รูปแบบ & แผนวิ่ง 5 สัปดาห์แบบการ์ด 3 ขั้นอ่านง่ายบนมือถือ</p>
+          </div>
+          ${renderUnderlineTabs(tabs, state.runTab, 'setRunTab')}
+          ${content}
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 13. PAGE 6: NUTRITION
+    // =========================================================================
+    function renderNutritionPage() {
+      const tabs = [
+        { id: 'macros', label: 'มาโครรายวัน', activeBorder: 'border-emerald-600 text-emerald-700' },
+        { id: 'timing', label: 'จังหวะมื้ออาหาร', activeBorder: 'border-emerald-600 text-emerald-700' },
+        { id: 'dietbreak', label: 'แผน Diet Break', activeBorder: 'border-emerald-600 text-emerald-700' },
+      ];
+
+      let content = '';
+      if (state.nutritionTab === 'macros') {
+        content = `
+          <div class="space-y-4">
+            <div class="bg-white border border-emerald-200 rounded-xl p-5 shadow-xs tabular-nums">
+              <div class="text-xs font-bold text-emerald-700">เป้าหมายพลังงานรายวัน (Fat Loss Cut)</div>
+              <div class="text-2xl sm:text-3xl font-bold text-slate-900 mt-1">1,950–2,000 <span class="text-sm font-semibold text-slate-500">kcal/วัน</span></div>
+              <p class="text-xs text-slate-500 mt-1">TDEE ~2,350–2,550 kcal → Deficit -350 ถึง -600 kcal/วัน (เป้าไขมันลง 0.4–0.6 kg/สัปดาห์)</p>
+              <div class="h-3 rounded-full overflow-hidden flex bg-slate-100 mt-4">
+                <div class="bg-emerald-600 h-full" style="width: 33%"></div>
+                <div class="bg-indigo-500 h-full" style="width: 44%"></div>
+                <div class="bg-amber-400 h-full" style="width: 23%"></div>
+              </div>
+              <div class="flex justify-between text-[11px] font-medium text-slate-500 mt-1.5">
+                <span>Protein 33%</span><span>Carbs 44%</span><span>Fat 23%</span>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5 tabular-nums">
+              <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
+                <div class="text-xs font-bold text-emerald-700">Protein (โปรตีน)</div>
+                <div class="text-2xl font-bold text-slate-900 mt-1">160–170 g</div>
+                <div class="text-xs text-rose-600 font-medium mt-0.5">ขั้นต่ำห้ามต่ำกว่า 160 g</div>
+              </div>
+              <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
+                <div class="text-xs font-bold text-indigo-700">Carbs (คาร์บ)</div>
+                <div class="text-2xl font-bold text-slate-900 mt-1">~215 g</div>
+                <div class="text-xs text-slate-500 mt-0.5">ยืดหยุ่นตามโควต้า Pro / Fat</div>
+              </div>
+              <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
+                <div class="text-xs font-bold text-amber-700">Fat (ไขมัน)</div>
+                <div class="text-2xl font-bold text-slate-900 mt-1">50 g</div>
+                <div class="text-xs text-slate-500 mt-0.5">กรอบควบคุม 48–55 g</div>
+              </div>
+            </div>
+          </div>
+        `;
+      } else if (state.nutritionTab === 'timing') {
+        content = `
+          <div class="space-y-4">
+            <div class="bg-orange-50 border border-orange-200 rounded-xl p-4 text-xs text-orange-950 leading-relaxed space-y-1">
+              <div class="font-bold text-sm">⚡ Pre-Tempo Carbs 15–20 g (อาทิตย์เช้า)</div>
+              <p>• ดื่มน้ำ 300–500 ml หลังตื่น • วัน Z2 วิ่งท้องว่างได้ • <strong>วัน Tempo:</strong> เติมคาร์บย่อยไว 15–20 g (กล้วยครึ่งลูก) ก่อนวิ่ง 20–30 น. (หักออกจากโควต้า ~215 g)</p>
+            </div>
+
+            <div class="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden">
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                  <thead>
+                    <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600">
+                      <th class="py-3 px-4">มื้ออาหาร</th>
+                      <th class="py-3 px-3">พลังงาน</th>
+                      <th class="py-3 px-4">รายละเอียด</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100">
+                    <tr><td class="py-3 px-4 font-semibold text-orange-700 whitespace-nowrap">เช้า (Post-Run)</td><td class="py-3 px-3 font-bold tabular-nums whitespace-nowrap">~400 kcal</td><td class="py-3 px-4 text-slate-700">ข้าวสวย 180g + ไข่พาสเจอไรซ์ 1 ฟอง + เวย์ 1 สกู๊ป (Fat ~6g)</td></tr>
+                    <tr><td class="py-3 px-4 font-semibold text-indigo-700 whitespace-nowrap">เช้า (Post-Weight)</td><td class="py-3 px-3 font-bold tabular-nums whitespace-nowrap">~440–480 kcal</td><td class="py-3 px-4 text-slate-700">ข้าวสวย 180g + ไข่พาสเจอไรซ์ 1 ฟอง + ดันโปรตีน 50–60g</td></tr>
+                    <tr><td class="py-3 px-4 font-semibold whitespace-nowrap">เที่ยง</td><td class="py-3 px-3 font-bold tabular-nums whitespace-nowrap">~780–800 kcal</td><td class="py-3 px-4 text-slate-700 tabular-nums">P ~55g / C ~95g / F ~22g</td></tr>
+                    <tr><td class="py-3 px-4 font-semibold whitespace-nowrap">เย็น</td><td class="py-3 px-3 font-bold tabular-nums whitespace-nowrap">~700 kcal</td><td class="py-3 px-4 text-slate-700 tabular-nums">P ~55g / C ~73g / F ~22g (มื้อเบาหลับลึก)</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <div class="px-4 py-3 bg-slate-50 border-t border-slate-200 text-xs text-slate-600">
+                <strong>โน้ต:</strong> กรณีซ้อมเย็นให้ข้ามมื้อเช้าไปเทโควต้าที่มื้อเที่ยง-ค่ำ • วันวิ่งเสริม Optional 3.5K <strong>ไม่ต้องกินชดเชยเพิ่ม</strong>
+              </div>
+            </div>
+          </div>
+        `;
+      } else {
+        content = `
+          <div class="bg-white border border-emerald-200 rounded-xl p-5 shadow-xs space-y-4">
+            <h3 class="text-base font-bold text-slate-900">แผน Diet Break (สัปดาห์ที่ 6 — พักลดไขมัน 1 สัปดาห์เต็ม)</h3>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5 text-xs">
+              <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+                <div class="font-bold text-slate-500 mb-1">เงื่อนไขเริ่ม</div>
+                <div class="text-sm font-bold text-slate-900">แตะ ~18% BF (จบ Week 5)</div>
+              </div>
+              <div class="p-4 rounded-xl bg-emerald-50/60 border border-emerald-200 tabular-nums">
+                <div class="font-bold text-emerald-800 mb-1">แคลอรี่ Maintenance</div>
+                <div class="text-sm font-bold text-emerald-900">2,350–2,450 kcal/วัน</div>
+                <p class="text-slate-700 mt-1">เพิ่มคาร์บ +90–110g/วัน (คง P 160–170g, F 50–55g)</p>
+              </div>
+              <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+                <div class="font-bold text-slate-500 mb-1">เป้าหมาย</div>
+                <div class="text-sm font-bold text-slate-900">รีเซ็ตฮอร์โมน & ไกลโคเจน</div>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="animate-fade">
+          <div class="mb-5">
+            <h2 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">โภชนาการ (Nutrition)</h2>
+            <p class="text-xs sm:text-sm text-slate-500 mt-0.5">มาโครรายวัน, จังหวะมื้อรอบซ้อม และแผน Diet Break</p>
+          </div>
+          ${renderUnderlineTabs(tabs, state.nutritionTab, 'setNutritionTab')}
+          ${content}
+        </div>
+      `;
+    }
+
+    // Tab Setters
+    function setMetricsTab(id) { state.metricsTab = id; renderApp(); }
+    function setProgramTab(id) { state.programTab = id; renderApp(); }
+    function setWeightTab(id) { state.weightTab = id; renderApp(); }
+    function setRunTab(id) { state.runTab = id; renderApp(); }
+    function setNutritionTab(id) { state.nutritionTab = id; renderApp(); }
+
+    // =========================================================================
+    // 14. MAIN RENDER & INIT
+    // =========================================================================
+    function renderApp() {
+      renderNavMenus();
+      const root = document.getElementById('app-root');
+      if (!root) return;
+
+      switch (state.page) {
+        case 'overview': root.innerHTML = renderOverviewPage(); break;
+        case 'metrics': root.innerHTML = renderMetricsPage(); break;
+        case 'program': root.innerHTML = renderProgramPage(); break;
+        case 'weight': root.innerHTML = renderWeightPage(); break;
+        case 'running': root.innerHTML = renderRunningPage(); break;
+        case 'nutrition': root.innerHTML = renderNutritionPage(); break;
+        default: root.innerHTML = renderOverviewPage();
+      }
+
+      if (window.lucide) lucide.createIcons();
+      mountMetricsChart();
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      loadAllStorage();
+
+      // Bind Import JSON input
+      const imp = document.getElementById('import-json-input');
+      if (imp) {
+        imp.addEventListener('change', (e) => {
+          if (e.target.files && e.target.files[0]) handleImportJSONFile(e.target.files[0]);
+        });
+      }
+
+      // Bind Confirm Modal
+      document.getElementById('confirm-cancel-btn').addEventListener('click', closeConfirmModal);
+      document.getElementById('confirm-ok-btn').addEventListener('click', () => {
+        if (typeof confirmCallback === 'function') confirmCallback();
+      });
+      document.getElementById('confirm-modal').addEventListener('click', (e) => {
+        if (e.target.id === 'confirm-modal') closeConfirmModal();
+      });
+      document.getElementById('metrics-modal').addEventListener('click', (e) => {
+        if (e.target.id === 'metrics-modal') closeMetricsModal();
+      });
+
+      renderApp();
+    });
+  </script>
+</body>
+</html>
